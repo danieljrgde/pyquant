@@ -1,9 +1,9 @@
 from typing import List
 
-from broker.Order import Order
-from broker.Trade import Trade
-
 from core.portfolio.Portfolio import Portfolio
+
+from .Order import Order
+from .Trade import Trade
 
 
 class Broker:

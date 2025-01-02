@@ -3,16 +3,10 @@ import polars as pl
 from core.strategy import Strategy
 
 
-class BollingerBandsStrategy(Strategy):
-    
-    def __init__(self):
-        super().__init__()
-        
+class BollingerBandsStrategy(Strategy):        
     
     def set_indicators(self, df: pl.DataFrame) -> pl.DataFrame:
-        return df.with_columns(
-            
-        )
+        pass
         
     
     def next(self, row):
