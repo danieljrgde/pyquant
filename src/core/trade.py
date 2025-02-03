@@ -13,8 +13,8 @@ class Trade:
     price_executed: Decimal                                          # Price at which the trade was executed
     quantity_executed: int                                           # Quantity of units executed
     timestamp: datetime                                              # Time of execution
-    fees: Dict[str, Decimal]                                         # Fees applied to the trade
-    total_fees: Decimal                                              # Total fees applied to the trade
+    commissions: Dict[str, Decimal]                                  # commissions applied to the trade
+    total_commissions: Decimal                                       # Total commissions applied to the trade
     id: str = field(default_factory=lambda: str(uuid4()))            # Unique identifier
     
     

@@ -54,7 +54,7 @@ Show equity curve, drawdowns, exposure, and rolling metrics.
 Code-Level Improvements
 Bug in get_state
 
-Your current get_state function has empty values (""). Fix it by actually computing holdings value, portfolio value, and cumulative fees.
+Your current get_state function has empty values (""). Fix it by actually computing holdings value, portfolio value, and cumulative commissions.
 python
 Copiar
 Editar
@@ -67,7 +67,7 @@ def get_state(self, data_row: Dict, portfolio: Portfolio) -> Dict[str, Decimal]:
         "cash": portfolio.cash,
         "holdings_value": holdings_value,
         "portfolio_value": portfolio_value,
-        "cum_total_fees": sum(trade.total_fees for trade in portfolio.trade_history),
+        "cum_total_commissions": sum(trade.total_commissions for trade in portfolio.trade_history),
     }
 Fix handle_orders Method in Broker
 

@@ -64,15 +64,10 @@ class Order(ABC):
 
     def is_expired(self, timestamp: datetime) -> bool:
         return self.time_in_force == TimeInForce.DAY and timestamp.date() > self.timestamp.date()
-
-
-    @abstractmethod
-    def _execution_price(self, data_row: Dict) -> Decimal:
-        pass
     
     
     @abstractmethod
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
         pass
 
 
@@ -89,15 +84,11 @@ class Order(ABC):
 @dataclass
 class MarketOrder(Order):
     order_type: OrderType = OrderType.MARKET
-    
-    
-    def _execution_price(self, data_row: Dict) -> Decimal:
-        return Decimal(str(data_row[f"{self.symbol}_open"]))
         
     
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
         if self.side == OrderSide.BUY:
-            return cash >= self.quantity * self._execution_price(data_row) + total_fees
+            return cash >= self.quantity * self._execution_price(data_row) + total_commissions
         else:  # SELL
             return holdings.get(self.symbol, Decimal('0')) >= self.quantity
     
@@ -123,13 +114,9 @@ class LimitOrder(Order):
     order_type: OrderType = OrderType.LIMIT
     
     
-    def _execution_price(self, data_row: Dict) -> Decimal:
-        return self.limit_price
-    
-    
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
         if self.side == OrderSide.BUY and self.limit_price >= Decimal(str(data_row[f"{self.symbol}_low"])):
-            return cash >= self.quantity * self._execution_price(data_row) + total_fees
+            return cash >= self.quantity * self._execution_price(data_row) + total_commissions
         elif self.side == OrderSide.SELL and self.limit_price <= Decimal(str(data_row[f"{self.symbol}_high"])):
             return holdings.get(self.symbol, Decimal('0')) >= self.quantity
         return False

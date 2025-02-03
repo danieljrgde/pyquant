@@ -21,40 +21,33 @@ class Broker:
         self.orders: List[Order] = []
         self.trades: List[Trade] = []
         
-            
-    
-    #------------------------------#
-    #--- ORDER EXECUTION ----------#
-    #------------------------------#
-    
-    def add_orders(self, orders: List[Order]) -> None:
+        
+    def place_orders(self, orders: List[Order]) -> None:
         for order in orders:
-            if order.quantity >= self.min_order_size:
+            if order.quantity < self.min_order_size:
+                order.cancel()
+            else:
                 self.orders.append(order)
-        
+                
     
-    def _execute_order(self, order: Order, data_row: Dict) -> None:
-        pass
-        
-        
-        
-    #------------------------------#
-    #--- ORDER EXECUTION ----------#
-    #------------------------------#
-    
-    def handle_orders(self, data_row: Dict, portfolio: Portfolio):
+    def execute_orders(self, data_row: Dict, portfolio: Portfolio) -> None:
         for order in self.orders:
             if order.status != OrderStatus.PENDING: continue
             if order.is_expired(data_row["timestamp"]): order.cancel(); continue
             
+            # Obtain execution price
+            bid_price, ask_price = self.spread.get_bid_ask(order.symbol, data_row)
+            execution_price, slippage = self.slippage.apply(order, bid_price, ask_price)
             
-            total_fees, fees = self.calculate_fees(order, data_row)
-    
-            if order.is_executable(portfolio.cash, portfolio.holdings, data_row, total_fees):
+            # Calculate commissions
+            commissions = { c.__class__.__name__: c.calculate_commission(order, execution_price) for c in self.commissions }
+            total_commissions = sum(commissions.values())
+            
+            if order.is_executable(portfolio.cash, portfolio.holdings, execution_price, total_commissions):
                 
                 # Execute the order and generate a trade
                 trade_kwargs = order.execute(data_row)
-                trade = Trade(**trade_kwargs, fees=fees, total_fees=total_fees)
+                trade = Trade(**trade_kwargs, commissions=commissions, total_commissions=total_commissions)
                 self.trades.append(trade)
                 
                 # Handle the trade on the portfolio

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from decimal import Decimal
 from typing import Dict, List, Tuple
 
-from core.order import Order, OrderSide
+from core.order import Order, OrderSide, OrderType
 
 #------------------------------#
 #--- BASE COMMISSION ----------#
@@ -27,7 +27,6 @@ class FixedCommission(Commission):
         self.sell_fixed = sell_fixed
         
 
-    @abstractmethod
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
         if order.side == OrderSide.BUY:
             return self.buy_fixed
@@ -47,9 +46,11 @@ class PercentageCommission(Commission):
         self.sell_pct = sell_pct
         
 
-    @abstractmethod
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
-        pass
+        if order.side == OrderSide.BUY:
+            return execution_price * order.quantity * self.buy_pct
+        else:  # SELL
+            return execution_price * order.quantity * self.sell_pct
     
 
 
@@ -59,14 +60,14 @@ class PercentageCommission(Commission):
 
 class MakerTakerCommission(Commission):
     
-    def __init__(self, buy_pct: Decimal, sell_pct: Decimal):
-        self.buy_pct = buy_pct
-        self.sell_pct = sell_pct
+    def __init__(self, maker_pct: Decimal, taker_pct: Decimal):
+        self.maker_pct = maker_pct
+        self.taker_pct = taker_pct
         
 
-    @abstractmethod
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
-        pass
+        pct = self.maker_pct if order.order_type == OrderType.LIMIT else self.taker_pct
+        return pct * order.quantity * execution_price
     
     
 
@@ -79,7 +80,7 @@ class TieredCommission(Commission):
     def __init__(self, tiers: List[Tuple[float, float]]):
         self.tiers = sorted(tiers, key=lambda x: x[0])
     
-    def calculate(self, order, execution_price):
+    def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
         trade_value = order.quantity * execution_price
         for threshold, pct in reversed(self.tiers):
             if trade_value >= threshold:

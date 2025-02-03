@@ -38,13 +38,13 @@ class Portfolio:
 
     def _handle_buy_trade(self, trade: Trade) -> None:
         symbol = trade.symbol
-        self.cash -= trade.quantity_executed * trade.price_executed + trade.total_fees
+        self.cash -= trade.quantity_executed * trade.price_executed + trade.total_commissions
         self.holdings[symbol] = self.get_holding(symbol) + trade.quantity_executed
     
     
     def _handle_sell_trade(self, trade: Trade) -> None:        
         symbol = trade.symbol
-        self.cash += trade.quantity_executed * trade.price_executed - trade.total_fees
+        self.cash += trade.quantity_executed * trade.price_executed - trade.total_commissions
         self.holdings[symbol] = self.get_holding(symbol) - trade.quantity_executed
         if self.holdings[symbol] == 0:
             del self.holdings[symbol]

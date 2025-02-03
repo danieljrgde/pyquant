@@ -47,7 +47,7 @@ class Strategy(ABC):
             "cash": portfolio.cash,
             "holdings_value": "",
             "portfolio_value": "",
-            "cum_total_fees": "",
+            "cum_total_commissions": "",
         }
         
     
@@ -87,11 +87,11 @@ class Strategy(ABC):
             # Get the orders based on the strategy
             orders = self.next(data_row, state)
             
-            # Add orders to the broker
-            broker.add_orders(orders)
+            # Place orders to the broker
+            broker.place_orders(orders)
             
             # Execute valid orders
-            broker.handle_orders(orders, portfolio, data_row)
+            broker.execute_orders(data_row, portfolio)
             
             # Add current state to history
             state = self.get_state(data_row, portfolio)
