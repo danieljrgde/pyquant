@@ -4,6 +4,7 @@ from typing import Dict, List
 
 import polars as pl
 
+from core.order import OrderSide
 from core.trade import Trade
 
 
@@ -28,9 +29,9 @@ class Portfolio:
         
     def update(self, trades: List[Trade]) -> None:        
         for trade in trades:
-            if trade.side == "buy":
+            if trade.side == OrderSide.BUY:
                 self._handle_buy_trade(trade)
-            elif trade.side == "sell":
+            elif trade.side == OrderSide.SELL:
                 self._handle_sell_trade(trade)
             self.trade_history.append(trade)
 

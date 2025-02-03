@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Dict
 from uuid import uuid4
 
-from core.order import Order
+from core.order import Order, OrderSide
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Trade:
     #------------------------------#
     
     @property
-    def side(self) -> str:
+    def side(self) -> OrderSide:
         return self.order.side
     
     @property

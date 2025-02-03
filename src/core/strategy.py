@@ -6,100 +6,11 @@ from typing import Dict, List
 import polars as pl
 from tqdm import tqdm
 
-from core.broker import Broker
+from core.broker.broker import Broker
 from core.order import Order
 from core.portfolio import Portfolio
+from core.strategy_results import StrategyResults
 from core.trade import Trade
-
-
-@dataclass
-class StrategyResults:
-    state_history: List[Dict]
-    order_history: List[Order]
-    trade_history: List[Trade]
-    dividend_history: List[Dict]
-    stock_split_history: List[Dict]
-    
-    
-    #------------------------------#
-    #--- PERFORMANCE METRICS ------#
-    #------------------------------#
-    
-    def calculate_net_profit(self):
-        pass
-    
-    def calculate_annual_return(self):
-        pass
-    
-    def calculate_annual_volatility(self):
-        pass
-    
-    def calculate_sharpe_ratio(self):
-        pass
-    
-    def calculate_calmar_ratio(self):
-        pass
-    
-    def calculate_stability(self):
-        pass
-    
-    def calculate_max_drawdown(self):
-        pass
-    
-    def calculate_omega_ratio(self):
-        pass
-    
-    def calculate_sortino_ratio(self):
-        pass
-    
-    def calculate_skewness(self):
-        pass
-    
-    def calculate_kurtosis(self):
-        pass
-    
-    def calculate_alpha(self):
-        pass
-    
-    def calculate_beta(self):
-        pass
-    
-    def calculate_moment_of_return(self):
-        pass
-    
-    def calculate_realied_pnl(self):
-        pass
-    
-    def calculate_unrealized_pnl(self):
-        pass
-    
-    
-    
-    #------------------------------#
-    #--- PLOT ---------------------#
-    #------------------------------#
-    
-    def plot_candles(self):
-        pass
-    
-    def plot_histogram_of_returns(self):
-        pass
-    
-    
-    #------------------------------#
-    #--- SUMMARY ------------------#
-    #------------------------------#
-    
-    def summary(self, risk_free_rate: float = 0.0):
-        pass
-    
-    
-    def generate_summary_pdf(self):
-        pass
-
-
-
-
 
 
 class Strategy(ABC):
@@ -130,9 +41,9 @@ class Strategy(ABC):
     #--- STATE --------------------#
     #------------------------------#
     
-    def get_state(self, row: Dict, portfolio: Portfolio) -> Dict[str, Decimal]:
+    def get_state(self, data_row: Dict, portfolio: Portfolio) -> Dict[str, Decimal]:
         return {
-            **row,
+            **data_row,
             "cash": portfolio.cash,
             "holdings_value": "",
             "portfolio_value": "",
@@ -145,7 +56,7 @@ class Strategy(ABC):
     #--- RUN ----------------------#
     #------------------------------#
     
-    def run(self, portfolio: Portfolio, broker: Broker, data: pl.DataFrame, symbols: List[str]):
+    def backtest(self, portfolio: Portfolio, broker: Broker, data: pl.DataFrame, symbols: List[str]):
         
         # Validate data
         if len(symbols) == 0: raise ValueError("At least one symbol should be included in the strategy.")
@@ -176,23 +87,14 @@ class Strategy(ABC):
             # Get the orders based on the strategy
             orders = self.next(data_row, state)
             
-            # Execute the orders
+            # Add orders to the broker
+            broker.add_orders(orders)
+            
+            # Execute valid orders
             broker.handle_orders(orders, portfolio, data_row)
             
             # Add current state to history
             state = self.get_state(data_row, portfolio)
             state_history.append(state)
         
-        return StrategyResults()
-    
-    
-
-    #------------------------------#
-    #--- OPTIMIZE -----------------#
-    #------------------------------#
-    
-    def optimize(self):
-        pass
-            
-    
-    
+        return StrategyResults()    

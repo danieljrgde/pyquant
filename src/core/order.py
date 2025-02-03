@@ -2,51 +2,85 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
-from typing import Dict, Literal
+from enum import Enum
+from typing import Dict
 from uuid import uuid4
 
+#------------------------------#
+#--- ENUMS --------------------#
+#------------------------------#
+
+class OrderStatus(Enum):
+    PENDING = "pending"
+    EXECUTED = "executed"
+    CANCELLED = "cancelled"
+
+
+class OrderSide(Enum):
+    BUY = "buy"
+    SELL = "sell"
+
+
+class OrderType(Enum):
+    MARKET = "market"
+    LIMIT = "limit"
+    STOP = "stop"
+    STOP_LIMIT = "stop_limit"
+
+
+class TimeInForce(Enum):
+    DAY = "Day"
+    GTC = "GTC"
+    IOC = "IOC"
+    FOK = "FOK"
+    
+    
+
+#------------------------------#
+#--- BASE ORDER ---------------#
+#------------------------------#
 
 @dataclass
 class Order(ABC):
-    symbol: str                                                               # Asset being traded (e.g., 'AAPL', 'BTC')
-    side: Literal["buy", "sell"]                                              # Buy or Sell
-    quantity: int                                                             # Number of units
-    timestamp: datetime                                                       # When the order was placed
-    order_type: Literal["market", "limit", "stop", "stop_limit"] = "market"   # Type of order
-    time_in_force: Literal["Day", "GTC", "IOC", "FOK"] = "Day"                # Order duration
-    status: Literal["pending", "executed", "cancelled"] = "pending"           # Current status
-    id: str = field(default_factory=lambda: str(uuid4()))                     # Unique identifier
+    symbol: str                                             # Asset being traded (e.g., 'AAPL', 'BTC')
+    side: OrderSide                                         # Buy or Sell
+    quantity: int                                           # Number of units
+    timestamp: datetime                                     # When the order was placed
+    order_type: OrderType = OrderType.MARKET                # Type of order
+    time_in_force: TimeInForce = TimeInForce.DAY            # Order duration
+    status: OrderStatus = OrderStatus.PENDING               # Current status
+    id: str = field(default_factory=lambda: str(uuid4()))   # Unique identifier                    
     
     
+    def _set_status(self, status: OrderStatus) -> None:
+        if self.status != OrderStatus.PENDING:
+            raise RuntimeError("Order is not in a pending state.")
+        self.status = status
+
+
+    def cancel(self) -> None:
+        self._set_status(OrderStatus.CANCELLED)
+
+
     def is_expired(self, timestamp: datetime) -> bool:
-        if self.time_in_force == "Day" and timestamp.date() > self.timestamp.date():
-            return True
-        return False
+        return self.time_in_force == TimeInForce.DAY and timestamp.date() > self.timestamp.date()
+
+
+    @abstractmethod
+    def _execution_price(self, data_row: Dict) -> Decimal:
+        pass
     
-    
-    def cancel(self):
-        if self.status != "pending":
-            raise RuntimeError("Order is not in a pending state.")
-        self.status = "cancelled"
-        
-        
-    def execute(self, data_row: Dict) -> Dict:
-        if self.status != "pending":
-            raise RuntimeError("Order is not in a pending state.")
-        self.status = "executed"
-        return {
-            "order": self,
-            "price_executed": Decimal(str(data_row[f"{self.symbol}_open"])),
-            "quantity_executed": self.quantity,
-            "timestamp": data_row["timestamp"],
-        }
-        
     
     @abstractmethod
-    def is_executable(self, cash: Decimal, price: Decimal, total_fees: Decimal) -> bool:
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
         pass
-            
-            
+
+
+    @abstractmethod
+    def execute(self, data_row: Dict) -> Dict:
+        self._set_status(OrderStatus.EXECUTED)
+        
+       
         
 #------------------------------#
 #--- MARKET -------------------#
@@ -54,14 +88,30 @@ class Order(ABC):
 
 @dataclass
 class MarketOrder(Order):
-    order_type: Literal["market"] = "market"
+    order_type: OrderType = OrderType.MARKET
     
-    def is_executable(self, cash: Decimal, price: Decimal, total_fees: Decimal) -> bool:
-        return cash >= self.quantity * price + total_fees
-            
+    
+    def _execution_price(self, data_row: Dict) -> Decimal:
+        return Decimal(str(data_row[f"{self.symbol}_open"]))
         
     
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
+        if self.side == OrderSide.BUY:
+            return cash >= self.quantity * self._execution_price(data_row) + total_fees
+        else:  # SELL
+            return holdings.get(self.symbol, Decimal('0')) >= self.quantity
     
+    
+    def execute(self, data_row: Dict) -> Dict:
+        super().execute(data_row)
+        return {
+            "order": self,
+            "price_executed": self._execution_price(data_row),
+            "quantity_executed": self.quantity,
+            "timestamp": data_row["timestamp"],
+        }
+            
+        
 
 #------------------------------#
 #--- LIMIT --------------------#
@@ -70,64 +120,26 @@ class MarketOrder(Order):
 @dataclass
 class LimitOrder(Order):
     limit_price: Decimal
-    order_type: Literal["limit"] = "limit"
+    order_type: OrderType = OrderType.LIMIT
     
-    def is_executable(self, cash: Decimal, price: Decimal, total_fees: Decimal) -> bool:
-        if self.side == "buy" and price <= self.limit_price:
-            return cash >= self.quantity * price + total_fees
-        elif self.side == "sell" and price >= self.limit_price:
-            return True
+    
+    def _execution_price(self, data_row: Dict) -> Decimal:
+        return self.limit_price
+    
+    
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_fees: Decimal) -> bool:
+        if self.side == OrderSide.BUY and self.limit_price >= Decimal(str(data_row[f"{self.symbol}_low"])):
+            return cash >= self.quantity * self._execution_price(data_row) + total_fees
+        elif self.side == OrderSide.SELL and self.limit_price <= Decimal(str(data_row[f"{self.symbol}_high"])):
+            return holdings.get(self.symbol, Decimal('0')) >= self.quantity
         return False
+    
     
     def execute(self, data_row: Dict) -> Dict:
-        base_trade_info = super().execute(data_row, timestamp)
-        symbol = self.symbol
-        open_price = Decimal(str(data_row[f"{symbol}_open"]))
-        high_price = Decimal(str(data_row[f"{symbol}_high"]))
-        low_price = Decimal(str(data_row[f"{symbol}_low"]))
-        
-        if self.side == "buy":
-            # Fill at limit price if possible, otherwise at open price
-            base_trade_info["price_executed"] = min(self.limit_price, open_price) if self.limit_price >= low_price else open_price
-        else:  # sell
-            # Fill at limit price if possible, otherwise at open price
-            base_trade_info["price_executed"] = max(self.limit_price, open_price) if self.limit_price <= high_price else open_price
-        
-        return base_trade_info
-        
-
-
-#------------------------------#
-#--- STOP ---------------------#
-#------------------------------#
-
-@dataclass
-class StopOrder(Order):
-    stop_price: Decimal
-    order_type: Literal["stop"] = "stop"
-    
-    def is_executable(self, cash: Decimal, price: Decimal, total_fees: Decimal) -> bool:
-        if self.side == "buy" and price >= self.stop_price:
-            return cash >= self.quantity * price + total_fees
-        elif self.side == "sell" and price <= self.stop_price:
-            return True
-        return False
-    
-    
-    
-#------------------------------#
-#--- STOP-LIMIT ---------------#
-#------------------------------#
-
-@dataclass
-class StopLimitOrder(Order):
-    limit_price: Decimal
-    stop_price: Decimal
-    order_type: Literal["stop_limit"] = "stop_limit"
-    
-    def is_executable(self, cash: Decimal, price: Decimal, total_fees: Decimal) -> bool:
-        if self.side == "buy" and price >= self.stop_price and price <= self.limit_price:
-            return cash >= self.quantity * price + total_fees
-        elif self.side == "sell" and price <= self.stop_price and price >= self.limit_price:
-            return True
-        return False
+        super().execute(data_row)
+        return {
+            "order": self,
+            "price_executed": self._execution_price(data_row),
+            "quantity_executed": self.quantity,
+            "timestamp": data_row["timestamp"]
+        }
