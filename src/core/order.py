@@ -56,24 +56,23 @@ class Order(ABC):
         if self.status != OrderStatus.PENDING:
             raise RuntimeError("Order is not in a pending state.")
         self.status = status
+        
+    
+    def is_expired(self, timestamp: datetime) -> bool:
+        return self.time_in_force == TimeInForce.DAY and timestamp.date() > self.timestamp.date()
 
 
     def cancel(self) -> None:
         self._set_status(OrderStatus.CANCELLED)
-
-
-    def is_expired(self, timestamp: datetime) -> bool:
-        return self.time_in_force == TimeInForce.DAY and timestamp.date() > self.timestamp.date()
+        
     
-    
-    @abstractmethod
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
-        pass
-
-
-    @abstractmethod
-    def execute(self, data_row: Dict) -> Dict:
+    def execute(self) -> None:
         self._set_status(OrderStatus.EXECUTED)
+
+    
+    @abstractmethod
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
+        pass
         
        
         
@@ -86,21 +85,11 @@ class MarketOrder(Order):
     order_type: OrderType = OrderType.MARKET
         
     
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
         if self.side == OrderSide.BUY:
-            return cash >= self.quantity * self._execution_price(data_row) + total_commissions
+            return cash >= self.quantity * execution_price + total_commissions
         else:  # SELL
             return holdings.get(self.symbol, Decimal('0')) >= self.quantity
-    
-    
-    def execute(self, data_row: Dict) -> Dict:
-        super().execute(data_row)
-        return {
-            "order": self,
-            "price_executed": self._execution_price(data_row),
-            "quantity_executed": self.quantity,
-            "timestamp": data_row["timestamp"],
-        }
             
         
 
@@ -108,25 +97,15 @@ class MarketOrder(Order):
 #--- LIMIT --------------------#
 #------------------------------#
 
-@dataclass
+@dataclass(kw_only=True)
 class LimitOrder(Order):
     limit_price: Decimal
     order_type: OrderType = OrderType.LIMIT
     
     
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], data_row: Dict, total_commissions: Decimal) -> bool:
-        if self.side == OrderSide.BUY and self.limit_price >= Decimal(str(data_row[f"{self.symbol}_low"])):
-            return cash >= self.quantity * self._execution_price(data_row) + total_commissions
-        elif self.side == OrderSide.SELL and self.limit_price <= Decimal(str(data_row[f"{self.symbol}_high"])):
+    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
+        if self.side == OrderSide.BUY and self.limit_price >= execution_price:
+            return cash >= self.quantity * execution_price + total_commissions
+        elif self.side == OrderSide.SELL and self.limit_price <= execution_price:
             return holdings.get(self.symbol, Decimal('0')) >= self.quantity
         return False
-    
-    
-    def execute(self, data_row: Dict) -> Dict:
-        super().execute(data_row)
-        return {
-            "order": self,
-            "price_executed": self._execution_price(data_row),
-            "quantity_executed": self.quantity,
-            "timestamp": data_row["timestamp"]
-        }

@@ -20,8 +20,8 @@ class Broker:
         # Tracking
         self.orders: List[Order] = []
         self.trades: List[Trade] = []
-        
-        
+       
+    
     def place_orders(self, orders: List[Order]) -> None:
         for order in orders:
             if order.quantity < self.min_order_size:
@@ -46,8 +46,8 @@ class Broker:
             if order.is_executable(portfolio.cash, portfolio.holdings, execution_price, total_commissions):
                 
                 # Execute the order and generate a trade
-                trade_kwargs = order.execute(data_row)
-                trade = Trade(**trade_kwargs, commissions=commissions, total_commissions=total_commissions)
+                order.execute()
+                trade = Trade(order, execution_price, order.quantity, data_row["timestamp"], commissions=commissions, total_commissions=total_commissions)
                 self.trades.append(trade)
                 
                 # Handle the trade on the portfolio

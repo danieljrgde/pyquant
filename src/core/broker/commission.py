@@ -22,9 +22,9 @@ class Commission(ABC):
 
 class FixedCommission(Commission):
     
-    def __init__(self, buy_fixed: Decimal, sell_fixed: Decimal):
-        self.buy_fixed = buy_fixed
-        self.sell_fixed = sell_fixed
+    def __init__(self, buy_fixed: float, sell_fixed: float):
+        self.buy_fixed = Decimal(str(buy_fixed))
+        self.sell_fixed = Decimal(str(sell_fixed))
         
 
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
@@ -41,9 +41,9 @@ class FixedCommission(Commission):
 
 class PercentageCommission(Commission):
     
-    def __init__(self, buy_pct: Decimal, sell_pct: Decimal):
-        self.buy_pct = buy_pct
-        self.sell_pct = sell_pct
+    def __init__(self, buy_pct: float, sell_pct: float):
+        self.buy_pct = Decimal(str(buy_pct))
+        self.sell_pct = Decimal(str(sell_pct))
         
 
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
@@ -60,9 +60,9 @@ class PercentageCommission(Commission):
 
 class MakerTakerCommission(Commission):
     
-    def __init__(self, maker_pct: Decimal, taker_pct: Decimal):
-        self.maker_pct = maker_pct
-        self.taker_pct = taker_pct
+    def __init__(self, maker_pct: float, taker_pct: float):
+        self.maker_pct = Decimal(str(maker_pct))
+        self.taker_pct = Decimal(str(taker_pct))
         
 
     def calculate_commission(self, order: Order, execution_price: Decimal) -> Decimal:
