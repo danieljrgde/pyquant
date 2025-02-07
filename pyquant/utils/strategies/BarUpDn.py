@@ -1,9 +1,9 @@
 import polars as pl
 
-from core.strategy import Strategy
+from strategy import Strategy
 
 
-class BollingerBandsStrategy(Strategy):        
+class BarUpDnStrategy(Strategy):
     
     def set_indicators(self, df: pl.DataFrame) -> pl.DataFrame:
         pass
@@ -11,3 +11,4 @@ class BollingerBandsStrategy(Strategy):
     
     def next(self, row):
         pass
+        

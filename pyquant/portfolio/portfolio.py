@@ -2,10 +2,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Dict, List
 
-import polars as pl
-
-from core.order import OrderSide
-from core.trade import Trade
+from order import OrderSide
+from trade import Trade
 
 
 class Portfolio:
@@ -38,14 +36,14 @@ class Portfolio:
 
     def _handle_buy_trade(self, trade: Trade) -> None:
         symbol = trade.symbol
-        self.cash -= trade.quantity_executed * trade.price_executed + trade.total_commissions
-        self.holdings[symbol] = self.get_holding(symbol) + trade.quantity_executed
+        self.cash -= trade.quantity * trade.price + trade.total_commissions
+        self.holdings[symbol] = self.get_holding(symbol) + trade.quantity
     
     
     def _handle_sell_trade(self, trade: Trade) -> None:        
         symbol = trade.symbol
-        self.cash += trade.quantity_executed * trade.price_executed - trade.total_commissions
-        self.holdings[symbol] = self.get_holding(symbol) - trade.quantity_executed
+        self.cash += trade.quantity * trade.price - trade.total_commissions
+        self.holdings[symbol] = self.get_holding(symbol) - trade.quantity
         if self.holdings[symbol] == 0:
             del self.holdings[symbol]
 

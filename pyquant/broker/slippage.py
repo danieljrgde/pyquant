@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from decimal import Decimal
 from typing import Dict, Tuple
 
-from core.order import Order, OrderSide
+from order import Order, OrderSide
 
 #------------------------------#
 #--- BASE SLIPPAGE ------------#

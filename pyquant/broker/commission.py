@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from decimal import Decimal
 from typing import Dict, List, Tuple
 
-from core.order import Order, OrderSide, OrderType
+from order import Order, OrderSide, OrderType
 
 #------------------------------#
 #--- BASE COMMISSION ----------#

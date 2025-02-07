@@ -1,16 +1,15 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict, List
 
 import polars as pl
 from tqdm import tqdm
 
-from core.broker.broker import Broker
-from core.order import Order
-from core.portfolio import Portfolio
-from core.strategy_results import StrategyResults
-from core.trade import Trade
+from broker.broker import Broker
+from order import Order
+from portfolio import Portfolio
+from strategy_results import StrategyResults
+from trade import Trade
 
 
 class Strategy(ABC):
@@ -34,21 +33,6 @@ class Strategy(ABC):
     @abstractmethod
     def next(self, data_row: Dict, state: Dict) -> List[Order]:
         pass
-    
-    
-    
-    #------------------------------#
-    #--- STATE --------------------#
-    #------------------------------#
-    
-    def get_state(self, data_row: Dict, portfolio: Portfolio) -> Dict[str, Decimal]:
-        return {
-            **data_row,
-            "cash": portfolio.cash,
-            "holdings_value": "",
-            "portfolio_value": "",
-            "cum_total_commissions": "",
-        }
         
     
     
@@ -94,7 +78,19 @@ class Strategy(ABC):
             broker.execute_orders(data_row, portfolio)
             
             # Add current state to history
-            state = self.get_state(data_row, portfolio)
+            state = self.get_state(portfolio)
             state_history.append(state)
         
-        return StrategyResults()    
+        return StrategyResults()
+    
+    
+    
+    #------------------------------#
+    #--- STATE --------------------#
+    #------------------------------#
+    
+    def get_state(self, portfolio: Portfolio) -> Dict[str, Decimal]:
+        return {
+            "cash": portfolio.cash,
+            "holdings": portfolio.holdings,
+        }

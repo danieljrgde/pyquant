@@ -1,12 +1,12 @@
 import polars as pl
 import yfinance as yf
 
-from core.broker.broker import Broker
-from core.broker.commission import FixedCommission, PercentageCommission
-from core.broker.slippage import VolumeBasedSlippage
-from core.broker.spread import VolatilitySpread
-from core.portfolio import Portfolio
-from core.strategy import Backtest, Strategy
+from broker.broker import Broker
+from broker.commission import FixedCommission, PercentageCommission
+from broker.slippage import VolumeBasedSlippage
+from broker.spread import VolatilitySpread
+from portfolio import Portfolio
+from strategy import Backtest, Strategy
 from strategies import *
 
 
