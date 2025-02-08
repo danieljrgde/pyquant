@@ -70,6 +70,6 @@ class VolumeBasedSlippage(Slippage):
         self.max_slippage = Decimal(str(max_slippage))
 
     def apply(self, order: Order, bid_price: Decimal, ask_price: Decimal) -> Tuple[Decimal, Decimal]:
-        volume = Decimal(str(data_row["volume"]))
+        volume = Decimal(str(ohlcv["volume"]))
         order_impact = order.quantity / volume  # Order as % of daily volume
         return min(self.max_slippage * order_impact, self.max_slippage)  # Max 1% slippage

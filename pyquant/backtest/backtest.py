@@ -1,14 +1,12 @@
 from datetime import datetime
-from typing import Any, List
+from typing import List, Dict
 
 import polars as pl
 import yfinance as yf
-from tqdm import tqdm
-
 from broker.broker import Broker
 from portfolio import Portfolio
-from strategy import Strategy
-from strategy_results import StrategyResults
+from strategy import Strategy, StrategyResults
+from tqdm import tqdm
 
 
 class Backtest:
@@ -41,39 +39,74 @@ class Backtest:
     #--- RUN ----------------------#
     #------------------------------#
     
-    def run(self, symbols, date_start, date_end, granularity, data: Any = None) -> None:
+    def run(self, symbols: List[str], date_start: datetime, date_end: datetime, granularity) -> None:
         
         # History
-        state_history = [self.get_state()]
+        state_history = []
+        state_history.append({ "date": date_start, "cash": self.portfolio.cash, })
         
-        # Load and preprocess ohlcv data
+        # Load and preprocess ohlcv
         df_ohlcv = self.load_ohlcv(symbols, date_start, date_end, granularity)
         df_ohlcv = self.strategy.generate_signals(df_ohlcv, symbols)
         
-        # Iterate over data
-        for i, ohlcv in tqdm(enumerate(df_ohlcv.iter_rows(named=True)), desc="Backtesting Strategy", total=len(data)):
+        # Iterate over ohlcv
+        for i, ohlcv in tqdm(enumerate(df_ohlcv.iter_rows(named=True)), desc="Backtesting Strategy", total=len(df_ohlcv)):
             
             # Handle stock splits and dividends
             for symbol in symbols:
                 if ohlcv.get(f"{symbol}_dividends"):
-                    self.portfolio.collect_dividends(symbol, ohlcv[f"{symbol}_dividends"], ohlcv["timestamp"])
+                    self.portfolio.collect_dividends(symbol, ohlcv[f"{symbol}_dividends"], ohlcv["date"])
                 if ohlcv.get(f"{symbol}_stock_splits"):
-                    self.portfolio.handle_stock_split(symbol, ohlcv[f"{symbol}_stock_splits"], ohlcv["timestamp"])
+                    self.portfolio.handle_stock_split(symbol, ohlcv[f"{symbol}_stock_splits"], ohlcv["date"])
             
-            # Get the orders based on the strategy
-            orders = self.strategy.next(ohlcv, state)
-            
-            # Place orders to the broker
+            # Get & place strategy's orders
+            orders = self.strategy.next(ohlcv, df_ohlcv[:i], self.portfolio.cash, self.portfolio.holdings)
             self.broker.place_orders(orders)
             
             # Execute valid orders
             self.broker.execute_orders(ohlcv, self.portfolio)
             
             # Add current state to history
-            state = self.get_state(self.portfolio)
-            state_history.append(state)
+            state_history.append(self._get_state(ohlcv, state_history))
         
         return StrategyResults()
+    
+    
+    #------------------------------#
+    #--- STATE --------------------#
+    #------------------------------#
+    
+    def _get_state(self, ohlcv, state_history) -> Dict:
+        return {
+            
+            # 
+            "date": ohlcv["date"],
+            
+            # Portfolio
+            "cash": self.portfolio.cash,
+            "portfolio_value": self.portfolio.get_portfolio_value(ohlcv),
+            
+            
+            # Performance metrics
+            "cumulative_return": "",
+            "annual_return": "",
+            "monthly_return": "",
+            "daily_return": "",
+            "sharpe_ratio": "",
+            "sortino_ratio": "",
+            "omega_ratio": "",
+            "calmar_ratio": "",
+            "best_day": "",
+            "worst_day": "",
+            "best_month": "",
+            "worst_month": "",
+            "best_year": "",
+            "worst_year": ""
+            
+            # Risk metrics
+            "": "",
+            
+        }
     
     
     

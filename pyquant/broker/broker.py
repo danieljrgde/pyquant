@@ -30,13 +30,13 @@ class Broker:
                 self.orders.append(order)
                 
     
-    def execute_orders(self, data_row: Dict, portfolio: Portfolio) -> None:
+    def execute_orders(self, ohlcv: Dict, portfolio: Portfolio) -> None:
         for order in self.orders:
             if order.status != OrderStatus.PENDING: continue
-            if order.is_expired(data_row["timestamp"]): order.cancel(); continue
+            if order.is_expired(ohlcv["date"]): order.cancel(); continue
             
             # Obtain execution price
-            bid_price, ask_price = self.spread.get_bid_ask(order.symbol, data_row)
+            bid_price, ask_price = self.spread.get_bid_ask(order.symbol, ohlcv)
             execution_price, slippage = self.slippage.apply(order, bid_price, ask_price)
             
             # Calculate commissions
@@ -47,7 +47,7 @@ class Broker:
                 
                 # Execute the order and generate a trade
                 order.execute()
-                trade = Trade(order, execution_price, order.quantity, data_row["timestamp"], commissions=commissions, total_commissions=total_commissions)
+                trade = Trade(order, execution_price, order.quantity, ohlcv["date"], commissions=commissions, total_commissions=total_commissions)
                 self.trades.append(trade)
                 
                 # Handle the trade on the portfolio

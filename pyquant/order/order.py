@@ -45,7 +45,7 @@ class Order(ABC):
     symbol: str                                             # Asset being traded (e.g., 'AAPL', 'BTC')
     side: OrderSide                                         # Buy or Sell
     quantity: int                                           # Number of units
-    timestamp: datetime                                     # When the order was placed
+    date: datetime                                          # When the order was placed
     order_type: OrderType = OrderType.MARKET                # Type of order
     time_in_force: TimeInForce = TimeInForce.DAY            # Order duration
     status: OrderStatus = OrderStatus.PENDING               # Current status
@@ -58,8 +58,8 @@ class Order(ABC):
         self.status = status
         
     
-    def is_expired(self, timestamp: datetime) -> bool:
-        return self.time_in_force == TimeInForce.DAY and timestamp.date() > self.timestamp.date()
+    def is_expired(self, date: datetime) -> bool:
+        return self.time_in_force == TimeInForce.DAY and date.date() > self.date.date()
 
 
     def cancel(self) -> None:

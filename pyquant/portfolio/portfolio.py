@@ -52,20 +52,32 @@ class Portfolio:
     #--- DIVIDEND & STOCK-SPLIT ---#
     #------------------------------#
     
-    def collect_dividends(self, symbol: str, amount_per_share: float, timestamp: datetime) -> None:
+    def collect_dividends(self, symbol: str, amount_per_share: float, date: datetime) -> None:
         position = self.get_holding(symbol, Decimal('0'))
         if position > 0:
             amount = position * amount_per_share
             self.cash += amount
-            self.dividend_history.append({ "timestamp": timestamp, "symbol": symbol, "amount_per_share": amount_per_share, "position": position, "amount": amount })
+            self.dividend_history.append({ "date": date, "symbol": symbol, "amount_per_share": amount_per_share, "position": position, "amount": amount })
     
     
-    def handle_stock_split(self, symbol: str, split_ratio: float, timestamp: datetime) -> None:
+    def handle_stock_split(self, symbol: str, split_ratio: float, date: datetime) -> None:
         position = self.get_holding(symbol, Decimal('0'))
         if position > 0:
             split_ratio = Decimal(str(split_ratio))
             self.holdings[symbol] = position * split_ratio
-            self.stock_split_history.append({ "timestamp": timestamp, "symbol": symbol, "split_ratio": split_ratio, "old_position": position, "new_position": self.holdings[symbol] })
+            self.stock_split_history.append({ "date": date, "symbol": symbol, "split_ratio": split_ratio, "old_position": position, "new_position": self.holdings[symbol] })
+
+
+
+    #------------------------------#
+    #--- AUXILIARY ----------------#
+    #------------------------------#
+    
+    def get_portfolio_value(self, ohlcv: Dict) -> Decimal:
+        portfolio_value = self.cash
+        for symbol, quantity in self.holdings.items():
+            portfolio_value += quantity * ohlcv[f"{symbol}_close"]
+        return portfolio_value
 
 
     
@@ -75,3 +87,6 @@ class Portfolio:
     
     def get_holding(self, symbol: str) -> Decimal:
         return self.holdings.get(symbol, Decimal('0'))
+    
+    
+    

@@ -2,7 +2,6 @@ from decimal import Decimal
 from typing import Dict, List
 
 import polars as pl
-
 from order import Order
 from trade import Trade
 
@@ -11,9 +10,7 @@ from trade import Trade
 
 class StrategyResults:
     
-    def __init__(self, data: pl.DataFrame, state_history: List[Dict], order_history: List[Order], trade_history: List[Trade], dividend_history: List[Dict], stock_split_history: List[Dict]) -> None:
-        self.data = data
-        self.state_history = state_history
+    def __init__(self, order_history: List[Order], trade_history: List[Trade], dividend_history: List[Dict], stock_split_history: List[Dict]) -> None:
         self.order_history = order_history
         self.trade_history = trade_history
         self.dividend_history = dividend_history
@@ -31,9 +28,6 @@ class StrategyResults:
     #------------------------------#
     
     def calculate_cumulative_return(self) -> Decimal:
-        pass
-    
-    def calculate_cagr(self) -> Decimal:
         pass
     
     def calculate_annual_return(self) -> Decimal:
