@@ -1,13 +1,12 @@
 import polars as pl
 import yfinance as yf
 
-from broker.broker import Broker
-from broker.commission import FixedCommission, PercentageCommission
-from broker.slippage import VolumeBasedSlippage
-from broker.spread import VolatilitySpread
-from portfolio import Portfolio
-from strategy import Backtest, Strategy
-from strategies import *
+from pyquant.backtest import Backtest
+from pyquant.broker import (Broker, FixedCommission, PercentageCommission,
+                            VolatilitySpread, VolumeBasedSlippage)
+from pyquant.portfolio import Portfolio
+from pyquant.strategy import Strategy
+from pyquant.utils.strategies import *
 
 
 def main():
@@ -28,7 +27,10 @@ def main():
     
     # Strategy
     strategy = BollingerBandsStrategy()
-    results = strategy.run(portfolio, broker, data)
+    
+    # Backtesting
+    backtester = Backtest(strategy, portfolio, broker)
+    results = backtester.run(["AAPL"], "2015-01-01", "2024-12-31", "1d")
     
 
 if __name__ == "__main__":

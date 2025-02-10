@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
 from enum import Enum
 from typing import Dict
 from uuid import uuid4
@@ -71,7 +70,7 @@ class Order(ABC):
 
     
     @abstractmethod
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
+    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
         pass
         
        
@@ -85,11 +84,11 @@ class MarketOrder(Order):
     order_type: OrderType = OrderType.MARKET
         
     
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
+    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
         if self.side == OrderSide.BUY:
             return cash >= self.quantity * execution_price + total_commissions
         else:  # SELL
-            return holdings.get(self.symbol, Decimal('0')) >= self.quantity
+            return holdings.get(self.symbol, 0.0) >= self.quantity
             
         
 
@@ -99,13 +98,13 @@ class MarketOrder(Order):
 
 @dataclass(kw_only=True)
 class LimitOrder(Order):
-    limit_price: Decimal
+    limit_price: float
     order_type: OrderType = OrderType.LIMIT
     
     
-    def is_executable(self, cash: Decimal, holdings: Dict[str, Decimal], execution_price: Decimal, total_commissions: Decimal) -> bool:
+    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
         if self.side == OrderSide.BUY and self.limit_price >= execution_price:
             return cash >= self.quantity * execution_price + total_commissions
         elif self.side == OrderSide.SELL and self.limit_price <= execution_price:
-            return holdings.get(self.symbol, Decimal('0')) >= self.quantity
+            return holdings.get(self.symbol, 0.0) >= self.quantity
         return False

@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from decimal import Decimal
 from typing import Dict, List
 
 import polars as pl
@@ -19,5 +18,5 @@ class Strategy(ABC):
     
     
     @abstractmethod
-    def next(self, symbols: List[str], ohlcv: Dict, prev_ohlcvs: pl.DataFrame, cash: Decimal, holdings: Dict[str, Decimal]) -> List[Order]:
+    def next(self, symbols: List[str], ohlcv: Dict, prev_ohlcvs: pl.DataFrame, cash: float, holdings: Dict[str, float]) -> List[Order]:
         pass

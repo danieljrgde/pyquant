@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
 from typing import Dict
 from uuid import uuid4
 
@@ -10,11 +9,11 @@ from order import Order, OrderSide
 @dataclass
 class Trade:
     order: Order                                            # Reference to the associated order
-    price: Decimal                                          # Price at which the trade was executed
+    price: float                                            # Price at which the trade was executed
     quantity: int                                           # Quantity of units executed
-    date: datetime                                     # Time of execution
-    commissions: Dict[str, Decimal]                         # commissions applied to the trade
-    total_commissions: Decimal                              # Total commissions applied to the trade
+    date: datetime                                          # Time of execution
+    commissions: Dict[str, float]                           # commissions applied to the trade
+    total_commissions: float                                # Total commissions applied to the trade
     id: str = field(default_factory=lambda: str(uuid4()))   # Unique identifier
     
     

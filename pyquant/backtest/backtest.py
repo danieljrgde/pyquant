@@ -5,9 +5,9 @@ import polars as pl
 import yfinance as yf
 from broker.broker import Broker
 from portfolio import Portfolio
-from strategy import Strategy, StrategyResults
+from strategy import Strategy
+from pyquant.backtest.backtest_results import BacktestResults
 from tqdm import tqdm
-
 
 class Backtest:
     
@@ -60,7 +60,7 @@ class Backtest:
                     self.portfolio.handle_stock_split(symbol, ohlcv[f"{symbol}_stock_splits"], ohlcv["date"])
             
             # Get & place strategy's orders
-            orders = self.strategy.next(ohlcv, df_ohlcv[:i], self.portfolio.cash, self.portfolio.holdings)
+            orders = self.strategy.next(symbols, ohlcv, df_ohlcv[:i], self.portfolio.cash, self.portfolio.holdings)
             self.broker.place_orders(orders)
             
             # Execute valid orders
@@ -69,7 +69,7 @@ class Backtest:
             # Add current state to history
             state_history.append(self._get_state(ohlcv, state_history))
         
-        return StrategyResults()
+        return BacktestResults(df_ohlcv)
     
     
     #------------------------------#
@@ -77,8 +77,34 @@ class Backtest:
     #------------------------------#
     
     def _get_state(self, ohlcv, state_history) -> Dict:
+        
+        #
+        date = ohlcv["date"]
+        
+        # Portfolio
+        cash = self.portfolio.cash
+        portfolio_value = self.portfolio.get_portfolio_value(ohlcv)
+        
+        # 
+        returns = [ state["portfolio_value"] for state in state_history ]
+        
+        # Performance metrics
+        cumulative_return = CumulativeReturn.calculate()
+        annual_return = 
+        monthly_return = 
+        daily_return = 
+        sharpe_ratio = 
+        sortino_ratio = 
+        omega_ratio = 
+        calmar_ratio = 
+        best_day = 
+        worst_day = 
+        best_month = 
+        worst_month = 
+        best_year = 
+        worst_year = 
+        
         return {
-            
             # 
             "date": ohlcv["date"],
             
@@ -86,22 +112,21 @@ class Backtest:
             "cash": self.portfolio.cash,
             "portfolio_value": self.portfolio.get_portfolio_value(ohlcv),
             
-            
             # Performance metrics
-            "cumulative_return": "",
-            "annual_return": "",
-            "monthly_return": "",
-            "daily_return": "",
-            "sharpe_ratio": "",
-            "sortino_ratio": "",
-            "omega_ratio": "",
-            "calmar_ratio": "",
-            "best_day": "",
-            "worst_day": "",
-            "best_month": "",
-            "worst_month": "",
-            "best_year": "",
-            "worst_year": ""
+            "cumulative_return": cumulative_return,
+            "annual_return": annual_return,
+            "monthly_return": monthly_return,
+            "daily_return": daily_return,
+            "sharpe_ratio": sharpe_ratio,
+            "sortino_ratio": sortino_ratio,
+            "omega_ratio": omega_ratio,
+            "calmar_ratio": calmar_ratio,
+            "best_day": best_day,
+            "worst_day": worst_day,
+            "best_month": best_month,
+            "worst_month": worst_month,
+            "best_year": best_year,
+            "worst_year": worst_year,
             
             # Risk metrics
             "": "",

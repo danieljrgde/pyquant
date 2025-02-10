@@ -3,7 +3,7 @@ from typing import Dict, List
 from broker.commission import Commission
 from broker.slippage import Slippage
 from broker.spread import Spread
-from order import Order, OrderStatus
+from order import Order, OrderStatus, OrderSide
 from portfolio import Portfolio
 from trade import Trade
 
