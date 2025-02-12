@@ -12,20 +12,39 @@ def returns(values: pl.Series) -> pl.DataFrame:
     return values.pct_change()
 
 
-def cumulative_return():
+def cumulative_return(returns: pl.DataFrame) -> float:
+    return (1 + returns).product() - 1
+
+
+def compound_growth_rate():
     pass
 
 
-def period_returns(returns: pl.DataFrame, period: str):
+def period_returns(dates: pl.Series, returns: pl.DataFrame, period: str):
     pass
 
 
-def sharpe_ratio(returns: pl.Series, risk_free_rate: Union[float, pl.Series]) -> float:
+def sharpe_ratio(returns: pl.Series, risk_free_rate: Union[float, pl.Series] = 0.0) -> float:
+    excess_returns = returns - risk_free_rate
+    mean_excess_return = excess_returns.mean()
+    std = excess_returns.std()
+    if std == 0:
+        return float('inf') if mean_excess_return > 0 else float('-inf')
+    return mean_excess_return / std
+
+
+def rolling_sharpe_ratio():
     pass
 
 
-def sortino_ratio():
-    pass
+def sortino_ratio(returns: pl.Series, risk_free_rate: Union[float, pl.Series] = 0.0) -> float:
+    excess_returns = returns - risk_free_rate
+    mean_excess_return = excess_returns.mean()
+    downside_returns = excess_returns.filter(excess_returns < 0)
+    downside_std = downside_returns.std()
+    if downside_std == 0:
+        return float('inf') if mean_excess_return > 0 else float('-inf')
+    return mean_excess_return / downside_std
 
 
 def omega_ratio():

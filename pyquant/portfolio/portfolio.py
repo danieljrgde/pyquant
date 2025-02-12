@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Dict, List
 
 from order import OrderSide
+from portfolio.portfolio_history import PortfolioHistory
 from trade import Trade
 
 
@@ -14,9 +15,8 @@ class Portfolio:
         self.holdings: Dict[str, float] = { k: v for k, v in initial_holdings.items() }
         
         # History
-        self.trade_history: List[Trade] = []
-        self.dividend_history: List[Dict] = []
-        self.stock_split_history: List[Dict] = []
+        self.history = PortfolioHistory()
+        
         
     
     
@@ -30,7 +30,7 @@ class Portfolio:
                 self._handle_buy_trade(trade)
             elif trade.side == OrderSide.SELL:
                 self._handle_sell_trade(trade)
-            self.trade_history.append(trade)
+            self.history.record_trade(trade)
 
 
     def _handle_buy_trade(self, trade: Trade) -> None:
@@ -56,7 +56,7 @@ class Portfolio:
         if position > 0:
             amount = position * amount_per_share
             self.cash += amount
-            self.dividend_history.append({ "date": date, "symbol": symbol, "amount_per_share": amount_per_share, "position": position, "amount": amount })
+            self.history.record_dividend(date, symbol, amount_per_share, position, amount )
     
     
     def handle_stock_split(self, symbol: str, split_ratio: float, date: datetime) -> None:
@@ -64,7 +64,7 @@ class Portfolio:
         if position > 0:
             split_ratio = float(str(split_ratio))
             self.holdings[symbol] = position * split_ratio
-            self.stock_split_history.append({ "date": date, "symbol": symbol, "split_ratio": split_ratio, "old_position": position, "new_position": self.holdings[symbol] })
+            self.history.record_stock_split(date, symbol, split_ratio, position, self.get_holding(symbol) )
 
     
     #------------------------------#
@@ -73,6 +73,3 @@ class Portfolio:
     
     def get_holding(self, symbol: str) -> float:
         return self.holdings.get(symbol, 0.0)
-    
-    
-    

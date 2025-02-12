@@ -6,6 +6,10 @@ from order import Order
 
 
 class Strategy(ABC):
+    
+    
+    def __init__(self, metrics):
+        pass
         
     
     #------------------------------#
