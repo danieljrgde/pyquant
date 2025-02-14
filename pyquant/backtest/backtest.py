@@ -3,12 +3,12 @@ from typing import Dict, List
 
 import polars as pl
 import yfinance as yf
-from broker.broker import Broker
-from portfolio import Portfolio
-from strategy import Strategy
 from tqdm import tqdm
 
 from pyquant.backtest.backtest_results import BacktestResults
+from pyquant.broker import Broker
+from pyquant.portfolio import Portfolio
+from pyquant.strategy import Strategy
 
 
 class Backtest:
@@ -45,7 +45,7 @@ class Backtest:
         
         # Load and preprocess ohlcv
         df_ohlcv = self.load_ohlcv(symbols, date_start, date_end, interval)
-        df_ohlcv = self.strategy.generate_signals(df_ohlcv, symbols)
+        df_ohlcv = self.strategy.generate_signals(symbols, df_ohlcv)
         
         # Iterate over ohlcv
         for i, ohlcv in tqdm(enumerate(df_ohlcv.iter_rows(named=True)), desc="Backtesting Strategy", total=len(df_ohlcv)):
@@ -63,14 +63,8 @@ class Backtest:
             
             # Execute valid orders
             self.broker.execute_orders(ohlcv, self.portfolio)
+            
+            # Register portfolio snapshot
+            self.portfolio.history.record_snapshot(ohlcv["date"], self.portfolio.cash, self.portfolio.holdings)
                     
-        return BacktestResults(df_ohlcv, self.portfolio.history)
-    
-    
-    
-    #------------------------------#
-    #--- OPTIMIZE -----------------#
-    #------------------------------#
-    
-    def optimize(self):
-        pass
+        return BacktestResults(symbols, df_ohlcv, self.portfolio.history)

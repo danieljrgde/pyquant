@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Dict
 from uuid import uuid4
 
-from order import Order, OrderSide
+from pyquant.order import Order, OrderSide
 
 
 @dataclass

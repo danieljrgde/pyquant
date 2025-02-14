@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Dict, List
 
-from order import OrderSide
-from portfolio.portfolio_history import PortfolioHistory
-from trade import Trade
+from pyquant.order import OrderSide
+from pyquant.portfolio.portfolio_history import PortfolioHistory
+from pyquant.trade import Trade
 
 
 class Portfolio:

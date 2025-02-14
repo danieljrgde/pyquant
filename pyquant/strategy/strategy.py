@@ -2,7 +2,8 @@ from abc import ABC, abstractmethod
 from typing import Dict, List
 
 import polars as pl
-from order import Order
+
+from pyquant.order import Order
 
 
 class Strategy(ABC):
@@ -17,7 +18,7 @@ class Strategy(ABC):
     #------------------------------#
     
     @abstractmethod
-    def generate_signals(self, symbols: List[str], ohlcv: pl.DataFrame) -> pl.DataFrame:
+    def generate_signals(self, symbols: List[str], df_ohlcv: pl.DataFrame) -> pl.DataFrame:
         pass
     
     

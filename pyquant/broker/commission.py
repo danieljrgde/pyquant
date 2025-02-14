@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple
 
-from order import Order, OrderSide, OrderType
+from pyquant.order import Order, OrderSide, OrderType
 
 #------------------------------#
 #--- BASE COMMISSION ----------#

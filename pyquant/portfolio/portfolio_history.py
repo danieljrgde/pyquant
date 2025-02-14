@@ -1,16 +1,17 @@
 from typing import Dict, List
 
 import polars as pl
-from trade import Trade
+
+from pyquant.trade import Trade
 
 
 class PortfolioHistory:
     
     def __init__(self):
-        self.trades: List[Trade] = []
-        self.dividends: List[Dict] = []
-        self.stock_splits: List[Dict] = []
-        self.snapshots: List[Dict] = []
+        self._trades: List[Dict] = []
+        self._dividends: List[Dict] = []
+        self._stock_splits: List[Dict] = []
+        self._snapshots: List[Dict] = []
     
     
     #------------------------------#
@@ -18,11 +19,11 @@ class PortfolioHistory:
     #------------------------------#
     
     def record_trade(self, trade: Trade):
-        self.trades.append(trade)
+        self._trades.append(trade.__dict__)
     
     
     def record_dividend(self, date, symbol, amount_per_share, position, amount) -> None:
-        self.dividends.append({
+        self._dividends.append({
             "date": date,
             "symbol": symbol,
             "amount_per_share": amount_per_share,
@@ -32,7 +33,7 @@ class PortfolioHistory:
     
     
     def record_stock_split(self, date, symbol, amount_per_share, old_position, new_position) -> None:
-        self.stock_splits.append({
+        self._stock_splits.append({
             "date": date,
             "symbol": symbol,
             "amount_per_share": amount_per_share,
@@ -42,12 +43,12 @@ class PortfolioHistory:
     
     
     def record_snapshot(self, date, cash, holdings) -> None:
-        self.snapshots.append({
+        self._snapshots.append({
             "date": date,
             "cash": cash,
             **{ f"{symbol}_quantity": quantity for symbol, quantity in holdings.items() },
         })
-    
+        
     
     
     #------------------------------#
@@ -55,7 +56,7 @@ class PortfolioHistory:
     #------------------------------#
     
     def clear(self) -> None:
-        self.trades.clear()
-        self.dividends.clear()
-        self.stock_splits.clear()
-        self.snapshots.clear()
+        self._trades.clear()
+        self._dividends.clear()
+        self._stock_splits.clear()
+        self._snapshots.clear()

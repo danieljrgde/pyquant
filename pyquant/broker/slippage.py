@@ -2,7 +2,7 @@ import random
 from abc import ABC, abstractmethod
 from typing import Dict, Tuple
 
-from order import Order, OrderSide
+from pyquant.order import Order, OrderSide
 
 #------------------------------#
 #--- BASE SLIPPAGE ------------#
