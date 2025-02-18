@@ -3,7 +3,7 @@ from typing import Dict, List
 from pyquant.broker.commission import Commission
 from pyquant.broker.slippage import Slippage
 from pyquant.broker.spread import Spread
-from pyquant.order import Order, OrderSide, OrderStatus
+from pyquant.order import Order, OrderStatus
 from pyquant.portfolio import Portfolio
 from pyquant.trade import Trade
 

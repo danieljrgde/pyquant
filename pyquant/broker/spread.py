@@ -15,6 +15,19 @@ class Spread(ABC):
 
 
 #------------------------------#
+#--- NO SPREAD ----------------#
+#------------------------------#
+
+class NoSpread(Spread):
+    """Applies a fixed bid-ask spread percentage."""
+
+    def get_bid_ask(self, symbol: str, ohlcv: Dict) -> Tuple[float, float]:
+        close_price = ohlcv[f"{symbol}_close"]
+        return close_price, close_price
+    
+    
+
+#------------------------------#
 #--- FIXED SPREAD -------------#
 #------------------------------#
 

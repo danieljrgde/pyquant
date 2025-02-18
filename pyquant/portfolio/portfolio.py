@@ -18,8 +18,7 @@ class Portfolio:
         self.history = PortfolioHistory()
         
         
-    
-    
+        
     #------------------------------#
     #--- UPDATE -------------------#
     #------------------------------#
@@ -45,6 +44,7 @@ class Portfolio:
         self.holdings[symbol] = self.get_holding(symbol) - trade.quantity
         if self.holdings[symbol] == 0:
             del self.holdings[symbol]
+
 
 
     #------------------------------#

@@ -1,39 +1,10 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
 from typing import Dict
 from uuid import uuid4
 
-#------------------------------#
-#--- ENUMS --------------------#
-#------------------------------#
-
-class OrderStatus(Enum):
-    PENDING = "pending"
-    EXECUTED = "executed"
-    CANCELLED = "cancelled"
-
-
-class OrderSide(Enum):
-    BUY = "buy"
-    SELL = "sell"
-
-
-class OrderType(Enum):
-    MARKET = "market"
-    LIMIT = "limit"
-    STOP = "stop"
-    STOP_LIMIT = "stop_limit"
-
-
-class TimeInForce(Enum):
-    DAY = "Day"
-    GTC = "GTC"
-    IOC = "IOC"
-    FOK = "FOK"
-    
-    
+from .enums import OrderSide, OrderStatus, OrderType, TimeInForce
 
 #------------------------------#
 #--- BASE ORDER ---------------#

@@ -22,10 +22,26 @@ class Slippage(ABC):
 #--- FIXED SLIPPAGE -----------#
 #------------------------------#
 
+class NoSlippage(Slippage):
+    """Applies a fixed slippage percentage (e.g., always 0.1%)."""
+
+    def apply(self, order: Order, bid_price: float, ask_price: float) -> Tuple[float, float]:
+        if order.side == OrderSide.BUY:
+            execution_price = ask_price
+        else: # SELL
+            execution_price = bid_price
+        return execution_price, 0.0
+
+
+
+#------------------------------#
+#--- FIXED SLIPPAGE -----------#
+#------------------------------#
+
 class FixedSlippage(Slippage):
     """Applies a fixed slippage percentage (e.g., always 0.1%)."""
     
-    def __init__(self, slippage_pct: float):
+    def __init__(self, slippage_pct: float = 0.001):
         self.slippage_pct = slippage_pct
 
     def apply(self, order: Order, bid_price: float, ask_price: float) -> Tuple[float, float]:

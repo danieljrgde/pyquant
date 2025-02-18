@@ -1,2 +1,2 @@
-from .order import (LimitOrder, MarketOrder, Order, OrderSide, OrderStatus,
-                    OrderType)
+from .enums import OrderSide, OrderStatus, OrderType, TimeInForce
+from .order import LimitOrder, MarketOrder, Order
