@@ -23,7 +23,7 @@ class PortfolioReturns(Metric):
     
     @property
     def name(self) -> str:
-        return "Portfolio Returns"
+        return "Portfolio portfolio_Returns"
     
     def expr(self, symbols: List[str]) -> pl.Expr:
         return (pl.col("cash") + pl.sum_horizontal(pl.col(f"{symbol}_close") * pl.col(f"{symbol}_quantity") for symbol in symbols)).pct_change()
@@ -68,8 +68,14 @@ class RealizedPnL(Metric):
     def name(self) -> str:
         return "Realized PnL"
     
-    def expr(self) -> pl.Expr:
-        pass
+    def expr(self, symbols: List[str]) -> pl.Expr:
+        daily_pnl = pl.sum_horizontal(
+            pl.col(f"{symbol}_exit_price") * pl.col(f"{symbol}_exit_quantity")
+            - pl.col(f"{symbol}_entry_price") * pl.col(f"{symbol}_entry_quantity")
+            - pl.col(f"{symbol}_total_commissions")
+            for symbol in symbols
+        )
+        return daily_pnl.cum_sum()   ## THIS IS WRONGGG
     
     
 class UnrealizedPnL(Metric):
@@ -78,7 +84,7 @@ class UnrealizedPnL(Metric):
     def name(self) -> str:
         return "Unrealized PnL"
     
-    def expr(self) -> pl.Expr:
+    def expr(self, symbols: List[str]) -> pl.Expr:
         pass
     
     
@@ -93,8 +99,8 @@ class ReturnOnCapital(Metric):
     def name(self) -> str:
         return "Return on Capital"
     
-    def expr(self) -> pl.Expr:
-        pass
+    def expr(self, portfolio_value: pl.Expr) -> pl.Expr:
+        return (portfolio_value - portfolio_value.first()) / portfolio_value.first()
     
     
 class ReturnOnRisk(Metric):
@@ -113,8 +119,8 @@ class Autocorrelation(Metric):
     def name(self) -> str:
         return "Autocorrelation"
     
-    def expr(self) -> pl.Expr:
-        pass
+    def expr(self, portfolio_returns: pl.Expr) -> pl.Expr:
+        return pl.corr(portfolio_returns, portfolio_returns.shift(-1))
     
 
 class BestDay(Metric):
@@ -123,8 +129,8 @@ class BestDay(Metric):
     def name(self) -> str:
         return "Best Day"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_max(window_size=1, by=date.dt.date())
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_max(window_size=1, by=date.dt.date())
 
 
 class WorstDay(Metric):
@@ -133,8 +139,8 @@ class WorstDay(Metric):
     def name(self) -> str:
         return "Worst Day"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_min(window_size=1, by=date.dt.date())
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_min(window_size=1, by=date.dt.date())
 
 
 class BestMonth(Metric):
@@ -143,8 +149,8 @@ class BestMonth(Metric):
     def name(self) -> str:
         return "Best Month"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_max(window_size=1, by=date.dt.truncate("1mo"))
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_max(window_size=1, by=date.dt.truncate("1mo"))
 
 
 class WorstMonth(Metric):
@@ -153,8 +159,8 @@ class WorstMonth(Metric):
     def name(self) -> str:
         return "Worst Month"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_min(window_size=1, by=date.dt.truncate("1mo"))
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_min(window_size=1, by=date.dt.truncate("1mo"))
 
 
 class BestYear(Metric):
@@ -163,8 +169,8 @@ class BestYear(Metric):
     def name(self) -> str:
         return "Best Year"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_max(window_size=1, by=date.dt.truncate("1y"))
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_max(window_size=1, by=date.dt.truncate("1y"))
 
 
 class WorstYear(Metric):
@@ -173,8 +179,8 @@ class WorstYear(Metric):
     def name(self) -> str:
         return "Worst Year"
     
-    def expr(self, returns: pl.Expr, date: pl.Expr) -> pl.Expr:
-        return returns.rolling_min(window_size=1, by=date.dt.truncate("1y"))
+    def expr(self, portfolio_returns: pl.Expr, date: pl.Expr) -> pl.Expr:
+        return portfolio_returns.rolling_min(window_size=1, by=date.dt.truncate("1y"))
     
     
 

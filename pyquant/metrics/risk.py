@@ -12,8 +12,8 @@ class MaxDrawdown(Metric):
     def name(self) -> str:
         return "Max Drowdon"
     
-    def expr(self) -> pl.Expr:
-        pass
+    def expr(self, portfolio_value: pl.Expr) -> pl.Expr:
+        return ( (portfolio_value - portfolio_value.cum_max()) / portfolio_value.cum_max() ).cum_min()
     
 
 class AverageDrawdown(Metric):
@@ -36,16 +36,6 @@ class LongestDrawdown(Metric):
         pass
     
     
-class UlcerIndex(Metric):
-    
-    @property
-    def name(self) -> str:
-        return "Ulcer Index"
-    
-    def expr(self) -> pl.Expr:
-        pass
-    
-
 class UlcerIndex(Metric):
     
     @property

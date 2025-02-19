@@ -1,3 +1,5 @@
+from typing import List
+
 import polars as pl
 
 from .metric import Metric
@@ -15,16 +17,7 @@ class TotalCommissions(Metric):
     def expr(self) -> pl.Expr:
         pass
     
-
-class TurnoverRatio(Metric):
     
-    @property
-    def name(self) -> str:
-        return "Turnover Ratio"
-    
-    def expr(self) -> pl.Expr:
-        pass
-
 
 #------------------------------#
 #--- DIVIDENDS ----------------#
@@ -36,15 +29,5 @@ class TotalDividends(Metric):
     def name(self) -> str:
         return "Total Dividends"
     
-    def expr(self) -> pl.Expr:
-        pass
-
-
-class DividendReinvestmentImpact(Metric):
-    
-    @property
-    def name(self) -> str:
-        return "Dividend Reinvestment Impact"
-    
-    def expr(self) -> pl.Expr:
-        pass
+    def expr(self, symbols: List[str]) -> pl.Expr:
+        return pl.sum_horizontal(f"{symbol}_dividends_amount" for symbol in symbols).cum_sum()

@@ -19,7 +19,15 @@ class PortfolioHistory:
     #------------------------------#
     
     def record_trade(self, trade: Trade):
-        self._trades.append(trade.__dict__)
+        self._trades.append({
+            "date": trade.date,
+            "symbol": trade.symbol,
+            "side": trade.side.value,
+            "price": trade.price,
+            "quantity": trade.quantity,
+            "total_commissions": trade.total_commissions,
+            "commissions": trade.commissions,
+        })
     
     
     def record_dividend(self, date, symbol, amount_per_share, position, amount) -> None:
