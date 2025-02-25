@@ -1,10 +1,9 @@
 from typing import Dict, List
 
-import plotly.figure_factory as ff
-import plotly.graph_objects as go
+import altair as alt
 import polars as pl
 
-from pyquant.metrics import PortfolioReturns, PortfolioValue, SharpeRatio
+from pyquant.metrics import PortfolioReturns, UncompoundedDrawdown
 from pyquant.order import OrderSide
 from pyquant.portfolio.portfolio_history import PortfolioHistory
 
@@ -61,7 +60,7 @@ class BacktestResults:
                 on="symbol",
                 aggregate_function="first",
             )
-            .rename(lambda col: f"{col.split('_')[-1]}_{'_'.join(col.split('_')[:-1])}" if col != "date" else col)
+            .rename(lambda col: f"{col.split("_")[-1]}_{"_".join(col.split("_")[:-1])}" if col != "date" else col)
             .fill_null(0.0)
         )
     
@@ -81,56 +80,136 @@ class BacktestResults:
             .rename(lambda col: f"{col}_dividends_amount" if col != "date" else col)
             .fill_null(0.0)
         )
-    
-    
-        
-        
-    #------------------------------#
-    #--- METRICS ------------------#
-    #------------------------------#
-    
-    def calculate_metrics(self, df: pl.DataFrame, risk_free_rate: float | pl.Series = 0.0) -> pl.DataFrame:
-        
-        df = df.with_columns(
-            portfolio_value=PortfolioValue().expr(self.symbols),
-            portfolio_returns=PortfolioReturns().expr(self.symbols),
-        ).with_columns(
-            sharpe_ratio=SharpeRatio().expr(pl.col("portfolio_returns"), 0.0, "1d"),
-            # sortino_ratio=SortinoRatio().expr(),
-            # max_drawdown=MaxDrawdown().expr(),
-            # longest_drawdown=LongestDrawdown().expr()
-        )
-        
-        return df
+
         
     
     #------------------------------#
     #--- PLOTS --------------------#
     #------------------------------#
     
-    def plot_candles(self, symbol: str, signals: List[str] = [], *args, **kwargs) -> None:
-        candles = go.Candlestick(
-            x=self.df["date"],
-            open=self.df[f"{symbol}_open"],
-            high=self.df[f"{symbol}_high"],
-            low=self.df[f"{symbol}_low"],
-            close=self.df[f"{symbol}_close"]
+    def plot_candles(self, symbol: str, indicators: List[str] = [], *args, **kwargs) -> None:
+        
+        # Obtain dataframe with plotting data
+        df = self.df.select(
+            pl.col("date"),
+            *[pl.col(f"{symbol}_open") for symbol in self.symbols],
+            *[pl.col(f"{symbol}_high") for symbol in self.symbols],
+            *[pl.col(f"{symbol}_low") for symbol in self.symbols],
+            *[pl.col(f"{symbol}_close") for symbol in self.symbols],
+            *[pl.col(f"{symbol}_volume") for symbol in self.symbols],
         )
-        fig = go.Figure(data=[candles], *args, **kwargs)
-        fig.update_layout(xaxis_rangeslider_visible=False)
-        fig.show()
+        
+        # Define plot interactions
+        
+        # Define base chart
+        base = alt.Chart(data=df).encode(
+            alt.X("date:T").axis(format="%b %Y", labelAngle=-45),
+            color=alt.when(f"datum.{symbol}_open <= datum.{symbol}_close").then(alt.value("#26A69A")).otherwise(alt.value("#EF5350")),
+            tooltip=[
+                alt.Tooltip("date:T", title="Date"),
+                alt.Tooltip(f"{symbol}_open:Q", title="Open", format=".2f"),
+                alt.Tooltip(f"{symbol}_high:Q", title="High", format=".2f"),
+                alt.Tooltip(f"{symbol}_low:Q", title="Low", format=".2f"),
+                alt.Tooltip(f"{symbol}_close:Q", title="Close", format=".2f"),
+                alt.Tooltip(f"{symbol}_volume:Q", title="Volume", format=".2f"),
+            ],
+        )
+        
+        # Create chart elements
+        bar = base.mark_bar().encode(
+            alt.Y(f"{symbol}_open:Q", title=f"Prices"),
+            alt.Y2(f"{symbol}_close:Q"),
+        )
+        rule = base.mark_rule().encode(
+            alt.Y(f"{symbol}_low:Q").scale(zero=False),
+            alt.Y2(f"{symbol}_high:Q"),
+        )
+        
+        # Configure plot
+        plot = rule + bar
+        plot = plot.properties(title=alt.Title(f"{symbol} Candles", fontSize=26), width=1200, height=500)
+        plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
+        plot = plot.configure_view(strokeWidth=0)
+        
+        return plot
         
     
-    def plot_returns_histogram(self, symbols: List[str], bin_size: float = 0.2) -> None:
+    def plot_returns_histogram(self, symbols: List[str] | None = None) -> None:
         
-        fig = ff.create_distplot(self.df, symbols, bin_size=bin_size)
-        fig.show()
+        # Obtain dataframe with plotting data
+        symbols = self.symbols if symbols is None else symbols
+        df = self.df.select(
+            portfolio_returns=PortfolioReturns.expr(symbols),
+        )
         
+        # Define base chart
+        base = alt.Chart(df).encode(
+            # tooltip=["portfolio_returns:Q"]
+        )
+        
+        # Create chart elements
+        histogram = base.mark_bar().encode(
+            alt.X("portfolio_returns:Q", bin=alt.Bin(maxbins=300), title="Portfolio Returns"),
+            alt.Y("count()", title="Frequency"),
+        )
+        density = base.transform_density("portfolio_returns", as_=["portfolio_returns", "density"]).mark_line().encode(
+            alt.X("portfolio_returns:Q"),
+            alt.Y("density:Q"),
+            color=alt.value("#EF5350"),
+        )
+        
+        # Configure plot
+        plot = histogram + density
+        plot = plot.properties(title=alt.Title(f"Histogram of Portfolio Returns", fontSize=26), width=1200, height=500)
+        plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
+        plot = plot.configure_view(strokeWidth=0)
+        
+        return plot
+        
+    
+    def plot_drawdown(self, symbols: List[str]) -> None:
+        
+        # Obtain dataframe with plotting data
+        symbols = self.symbols if symbols is None else symbols
+        df = self.df.select(
+            date=pl.col("date"),
+            drawdown=UncompoundedDrawdown.expr(symbols),
+            max_drawdown=UncompoundedDrawdown.expr(symbols).min(),
+            avg_drawdown=UncompoundedDrawdown.expr(symbols).mean(),
+        )
+        
+        # Define base chart
+        base = alt.Chart(df).encode(
+            alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45),
+            tooltip=[
+                alt.Tooltip(f"drawdown:Q", title="Drawdown", format='.2%'),
+                alt.Tooltip(f"max_drawdown:Q", title="Max. Drawdown", format='.2%'),
+                alt.Tooltip(f"avg_drawdown:Q", title="Avg. Drawdown", format='.2%'),
+            ],
+        )
+        
+        # Create chart elements
+        drawdown = base.mark_area(interpolate="step-after", line=True).encode(
+            alt.Y("drawdown:Q", title="Drawdown").axis(format='.2%'),
+        )
+        max_drawdown = base.mark_line().encode(
+            alt.Y("max_drawdown:Q").axis(format='.2%'),
+        )
+        avg_drawdown = base.mark_line().encode(
+            alt.Y("avg_drawdown:Q").axis(format='.2%'),
+        )
+        
+        # Configure plot
+        plot = drawdown + max_drawdown + avg_drawdown
+        plot = plot.properties(title=alt.Title(f"Uncompounded Drawdown", fontSize=26), width=1200, height=500)
+        plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
+        plot = plot.configure_view(strokeWidth=0)
+        
+        return plot
+    
     
     def plot_returns_heatmap(self, symbols: List[str], interval) -> None:
-        
-        fig = ff.create_distplot(hist_data, symbols, bin_size=bin_size)
-        fig.show()
+        pass
         
         
     

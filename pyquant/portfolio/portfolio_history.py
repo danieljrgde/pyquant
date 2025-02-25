@@ -1,7 +1,5 @@
 from typing import Dict, List
 
-import polars as pl
-
 from pyquant.trade import Trade
 
 

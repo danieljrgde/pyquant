@@ -3,6 +3,7 @@ from typing import List
 import polars as pl
 
 # https://www.incrediblecharts.com/indicators/technical-indicators.php
+#https://github.com/nardew/talipp
 
 #------------------------------#
 #--- MOVING AVERAGES ----------#
