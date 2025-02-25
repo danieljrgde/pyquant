@@ -97,39 +97,58 @@ class BacktestResults:
             *[pl.col(f"{symbol}_low") for symbol in self.symbols],
             *[pl.col(f"{symbol}_close") for symbol in self.symbols],
             *[pl.col(f"{symbol}_volume") for symbol in self.symbols],
-        )
+        ).unpivot(index="date").select(
+            date=pl.col("date"),
+            symbol=pl.col("variable").str.split("_").list[0],
+            open=pl.when(pl.col("variable").str.ends_with("_open")).then(pl.col("value")),
+            high=pl.when(pl.col("variable").str.ends_with("_high")).then(pl.col("value")),
+            low=pl.when(pl.col("variable").str.ends_with("_low")).then(pl.col("value")),
+            close=pl.when(pl.col("variable").str.ends_with("_close")).then(pl.col("value")),
+            volume=pl.when(pl.col("variable").str.ends_with("_volume")).then(pl.col("value")),
+        ).group_by(["date", "symbol"]).agg(
+            open=pl.col("open").drop_nulls().first(),
+            high=pl.col("high").drop_nulls().first(),
+            low=pl.col("low").drop_nulls().first(),
+            close=pl.col("close").drop_nulls().first(),
+            volume=pl.col("volume").drop_nulls().first(),
+        ).sort(["date", "symbol"])[:4000]
         
         # Define plot interactions
+        input_dropdown = alt.binding_select(options=[None] + self.symbols, labels=["All"] + self.symbols, name='Symbol: ')
+        selection = alt.selection_point(fields=['symbol'], bind=input_dropdown)
         
         # Define base chart
         base = alt.Chart(data=df).encode(
             alt.X("date:T").axis(format="%b %Y", labelAngle=-45),
-            color=alt.when(f"datum.{symbol}_open <= datum.{symbol}_close").then(alt.value("#26A69A")).otherwise(alt.value("#EF5350")),
+            color=alt.when("datum.open <= datum.close").then(alt.value("#26A69A")).otherwise(alt.value("#EF5350")),
+            opacity=alt.when(selection).then(alt.value(1)).otherwise(alt.value(0)),
             tooltip=[
                 alt.Tooltip("date:T", title="Date"),
-                alt.Tooltip(f"{symbol}_open:Q", title="Open", format=".2f"),
-                alt.Tooltip(f"{symbol}_high:Q", title="High", format=".2f"),
-                alt.Tooltip(f"{symbol}_low:Q", title="Low", format=".2f"),
-                alt.Tooltip(f"{symbol}_close:Q", title="Close", format=".2f"),
-                alt.Tooltip(f"{symbol}_volume:Q", title="Volume", format=".2f"),
+                alt.Tooltip("symbol", title="Symbol"),
+                alt.Tooltip(f"open:Q", title="Open", format=".2f"),
+                alt.Tooltip(f"high:Q", title="High", format=".2f"),
+                alt.Tooltip(f"low:Q", title="Low", format=".2f"),
+                alt.Tooltip(f"close:Q", title="Close", format=".2f"),
+                alt.Tooltip(f"volume:Q", title="Volume", format=".2f"),
             ],
         )
         
         # Create chart elements
         bar = base.mark_bar().encode(
-            alt.Y(f"{symbol}_open:Q", title=f"Prices"),
-            alt.Y2(f"{symbol}_close:Q"),
+            alt.Y(f"open:Q", title=f"Prices"),
+            alt.Y2(f"close:Q"),
         )
         rule = base.mark_rule().encode(
-            alt.Y(f"{symbol}_low:Q").scale(zero=False),
-            alt.Y2(f"{symbol}_high:Q"),
+            alt.Y(f"low:Q").scale(zero=False),
+            alt.Y2(f"high:Q"),
         )
         
         # Configure plot
         plot = rule + bar
-        plot = plot.properties(title=alt.Title(f"{symbol} Candles", fontSize=26), width=1200, height=500)
+        plot = plot.properties(title=alt.Title(f"Candles", fontSize=26), width=1200, height=500)
         plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
         plot = plot.configure_view(strokeWidth=0)
+        plot = plot.add_params(selection).transform_filter(selection)
         
         return plot
         
@@ -167,15 +186,14 @@ class BacktestResults:
         return plot
         
     
-    def plot_drawdown(self, symbols: List[str]) -> None:
+    def plot_drawdown(self) -> None:
         
         # Obtain dataframe with plotting data
-        symbols = self.symbols if symbols is None else symbols
         df = self.df.select(
             date=pl.col("date"),
-            drawdown=UncompoundedDrawdown.expr(symbols),
-            max_drawdown=UncompoundedDrawdown.expr(symbols).min(),
-            avg_drawdown=UncompoundedDrawdown.expr(symbols).mean(),
+            drawdown=UncompoundedDrawdown.expr(self.symbols),
+            max_drawdown=UncompoundedDrawdown.expr(self.symbols).min(),
+            avg_drawdown=UncompoundedDrawdown.expr(self.symbols).mean(),
         )
         
         # Define base chart
