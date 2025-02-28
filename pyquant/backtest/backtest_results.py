@@ -3,9 +3,11 @@ from typing import Dict, List
 import altair as alt
 import polars as pl
 
-from pyquant.metrics import PortfolioReturns, UncompoundedDrawdown
 from pyquant.order import OrderSide
 from pyquant.portfolio.portfolio_history import PortfolioHistory
+from pyquant.utils.metrics import PortfolioReturns, UncompoundedDrawdown
+
+alt.data_transformers.disable_max_rows()
 
 
 class BacktestResults:
@@ -87,7 +89,7 @@ class BacktestResults:
     #--- PLOTS --------------------#
     #------------------------------#
     
-    def plot_candles(self, symbol: str, indicators: List[str] = [], *args, **kwargs) -> None:
+    def plot_candles(self, *args, **kwargs) -> None:
         
         # Obtain dataframe with plotting data
         df = self.df.select(
@@ -111,7 +113,7 @@ class BacktestResults:
             low=pl.col("low").drop_nulls().first(),
             close=pl.col("close").drop_nulls().first(),
             volume=pl.col("volume").drop_nulls().first(),
-        ).sort(["date", "symbol"])[:4000]
+        ).sort(["date", "symbol"])
         
         # Define plot interactions
         input_dropdown = alt.binding_select(options=[None] + self.symbols, labels=["All"] + self.symbols, name='Symbol: ')
@@ -119,7 +121,7 @@ class BacktestResults:
         
         # Define base chart
         base = alt.Chart(data=df).encode(
-            alt.X("date:T").axis(format="%b %Y", labelAngle=-45),
+            alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45),
             color=alt.when("datum.open <= datum.close").then(alt.value("#26A69A")).otherwise(alt.value("#EF5350")),
             opacity=alt.when(selection).then(alt.value(1)).otherwise(alt.value(0)),
             tooltip=[
@@ -142,12 +144,13 @@ class BacktestResults:
             alt.Y(f"low:Q").scale(zero=False),
             alt.Y2(f"high:Q"),
         )
+        # volume = base.mark_
         
         # Configure plot
         plot = rule + bar
         plot = plot.properties(title=alt.Title(f"Candles", fontSize=26), width=1200, height=500)
         plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
-        plot = plot.configure_view(strokeWidth=0)
+        # plot = plot.configure_view(strokeWidth=0)
         plot = plot.add_params(selection).transform_filter(selection)
         
         return plot
@@ -196,6 +199,21 @@ class BacktestResults:
             avg_drawdown=UncompoundedDrawdown.expr(self.symbols).mean(),
         )
         
+        # Define plot interactions
+        selection = alt.selection_point(fields=["category"], bind="legend")
+        color_scale = alt.condition(
+            selection,
+            alt.Color(
+                "category:N",
+                scale=alt.Scale(
+                    domain=["Drawdown", "Max. Drawdown", "Avg. Drawdown"],
+                    range=["#1f77b4", "#d62728", "#2ca02c"]
+                ),
+                legend=alt.Legend(title="Drawdown Metrics"),
+            ),
+            alt.value("lightgray"),
+        )
+        
         # Define base chart
         base = alt.Chart(df).encode(
             alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45),
@@ -209,19 +227,23 @@ class BacktestResults:
         # Create chart elements
         drawdown = base.mark_area(interpolate="step-after", line=True).encode(
             alt.Y("drawdown:Q", title="Drawdown").axis(format='.2%'),
-        )
+            color=color_scale,
+        ).transform_calculate(category="'Drawdown'")
         max_drawdown = base.mark_line().encode(
             alt.Y("max_drawdown:Q").axis(format='.2%'),
-        )
+            color=color_scale,
+        ).transform_calculate(category="'Max. Drawdown'")
         avg_drawdown = base.mark_line().encode(
             alt.Y("avg_drawdown:Q").axis(format='.2%'),
-        )
+            color=color_scale,
+        ).transform_calculate(category="'Avg. Drawdown'")
         
         # Configure plot
         plot = drawdown + max_drawdown + avg_drawdown
         plot = plot.properties(title=alt.Title(f"Uncompounded Drawdown", fontSize=26), width=1200, height=500)
         plot = plot.configure_axis(labelFontSize=14, titleFontSize=18)
         plot = plot.configure_view(strokeWidth=0)
+        plot = plot.add_params(selection)
         
         return plot
     
