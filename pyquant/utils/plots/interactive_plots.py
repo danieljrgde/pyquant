@@ -34,23 +34,23 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
         ],
     )
     
-    # Build candles
+    # Build candles (filtered by brush selection)
     candle_bars = base.mark_bar().encode(
         alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
         alt.Y("open:Q", title="Prices"), alt.Y2("close:Q"),
-    )
+    ).transform_filter(brush)
     candle_rules = base.mark_rule().encode(
         alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
         alt.Y("low:Q").scale(zero=False), alt.Y2("high:Q"),
-    )
+    ).transform_filter(brush)
     
-    # Build indicators
+    # Build indicators (filtered by brush selection)
     indicator_lines = [
         base.mark_line(size=2).encode(
-            alt.X("date:T").scale(domain=brush),
+            alt.X("date:T"),
             alt.Y(f"{indicator.name}:Q"),
             color=alt.Color('indicator:N', legend=alt.Legend(title="Indicators")),
-        ).transform_calculate(indicator=f'"{indicator.name}"').add_params(indicator_selection)
+        ).transform_filter(brush).transform_calculate(indicator=f'"{indicator.name}"').add_params(indicator_selection)
         for indicator in indicators
     ]
     
@@ -58,7 +58,7 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
     volume_bars = base.mark_bar().encode(
         alt.X("date:T", title="Date"),
         alt.Y("volume:Q", title="Volume").axis(format="~s"),
-    ).add_params(brush)
+    ).add_params(brush)  # Attach brush to volume subplot
     
     # Configure subplots
     subplot1 = (
@@ -71,12 +71,8 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
     )
     
     # Configure layout to layer candles with volume
-    plot = (
-        (subplot1 & subplot2)
-        .configure_title(fontSize=26)
-        .configure_axis(labelFontSize=14, titleFontSize=18)
-        .configure_view(strokeWidth=0)
-    )
+    plot = subplot1 & subplot2
+    plot = plot.configure_title(fontSize=26).configure_axis(labelFontSize=14, titleFontSize=18).configure_view(strokeWidth=0)
     
     return plot
 
