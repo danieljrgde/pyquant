@@ -1,14 +1,32 @@
+from typing import Dict, List
+
 import altair as alt
 import polars as pl
-from pyquant.utils.technical_indicators import TechnicalIndicator
-from typing import List, Dict
 
+from pyquant.utils.metrics import UncompoundedDrawdown
+from pyquant.utils.technical_indicators import TechnicalIndicator
 
 #------------------------------#
 #--- CANDLES ------------------#
 #------------------------------#
 
-def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalIndicator] = []):
+def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalIndicator] = []) -> alt.Chart:
+    """
+    Generates an interactive candlestick chart with optional technical indicators and volume bars.
+
+    This function creates an Altair chart with candlestick bars, optional technical indicators (such as moving averages), 
+    and volume bars. It also includes a brush selection feature on the volume plot that controls the x-axis (date range) 
+    of the candlestick chart.
+
+    Args:
+        symbol (str): The ticker symbol of the asset for which the chart is being created.
+        data (pl.DataFrame): A Polars DataFrame containing the historical data, with columns such as 'date', 'open', 'close', 
+                             'high', 'low', and 'volume'.
+        indicators (List[TechnicalIndicator], optional): A list of technical indicators to display on the chart. Defaults to [].
+
+    Returns:
+        alt.Chart: An Altair chart object containing the candlestick chart with indicators and volume bars.
+    """
     
     # Process data for plot
     data = data.sort("date").with_columns(
@@ -35,30 +53,48 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
     )
     
     # Build candles (filtered by brush selection)
-    candle_bars = base.mark_bar().encode(
-        alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
-        alt.Y("open:Q", title="Prices"), alt.Y2("close:Q"),
-    ).transform_filter(brush)
-    candle_rules = base.mark_rule().encode(
-        alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
-        alt.Y("low:Q").scale(zero=False), alt.Y2("high:Q"),
-    ).transform_filter(brush)
+    candle_bars = (
+        base.mark_bar()
+        .encode(
+            alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
+            alt.Y("open:Q", title="Prices"), alt.Y2("close:Q"),
+        )
+        .transform_filter(brush)
+    )
+    candle_rules = (
+        base.mark_rule()
+        .encode(
+            alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45).scale(domain=brush),
+            alt.Y("low:Q").scale(zero=False), alt.Y2("high:Q"),
+        )
+        .transform_filter(brush)
+    )
     
     # Build indicators (filtered by brush selection)
     indicator_lines = [
-        base.mark_line(size=2).encode(
-            alt.X("date:T"),
-            alt.Y(f"{indicator.name}:Q"),
-            color=alt.Color('indicator:N', legend=alt.Legend(title="Indicators")),
-        ).transform_filter(brush).transform_calculate(indicator=f'"{indicator.name}"').add_params(indicator_selection)
+        (
+            base.mark_line(size=2)
+            .encode(
+                alt.X("date:T"),
+                alt.Y(f"{indicator.name}:Q"),
+                color=alt.Color('indicator:N', legend=alt.Legend(title="Indicators")),
+            )
+            .transform_filter(brush)
+            .transform_calculate(indicator=f'"{indicator.name}"')
+            .add_params(indicator_selection)
+        )
         for indicator in indicators
     ]
     
     # Build volume bars (below price)
-    volume_bars = base.mark_bar().encode(
-        alt.X("date:T", title="Date"),
-        alt.Y("volume:Q", title="Volume").axis(format="~s"),
-    ).add_params(brush)  # Attach brush to volume subplot
+    volume_bars = (
+        base.mark_bar()
+        .encode(
+            alt.X("date:T", title="Date"),
+            alt.Y("volume:Q", title="Volume").axis(format="~s"),
+        )
+        .add_params(brush)
+    )
     
     # Configure subplots
     subplot1 = (
@@ -71,8 +107,12 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
     )
     
     # Configure layout to layer candles with volume
-    plot = subplot1 & subplot2
-    plot = plot.configure_title(fontSize=26).configure_axis(labelFontSize=14, titleFontSize=18).configure_view(strokeWidth=0)
+    plot = (
+        (subplot1 & subplot2)
+        .configure_title(fontSize=26)
+        .configure_axis(labelFontSize=14, titleFontSize=18)
+        .configure_view(strokeWidth=0)
+    )
     
     return plot
 
@@ -84,9 +124,11 @@ def iplot_candles(symbol: str, data: pl.DataFrame, indicators: List[TechnicalInd
 def iplot_drawdown(data: pl.DataFrame):
     
     # Calculate metrics
-    drawdown = 
-    max_drawdown = 
-    avg_drawdown = 
+    data = data.select(
+        drawdown=UncompoundedDrawdown.expr(pl.col("portfolio_returns")),
+        max_drawdown=UncompoundedDrawdown.expr(pl.col("portfolio_returns")).max(),
+        avg_drawdown=UncompoundedDrawdown.expr(pl.col("portfolio_returns")).mean(),
+    )
     
     # Define plot interactions
     selection = alt.selection_point(fields=["category"], bind="legend")
@@ -104,7 +146,7 @@ def iplot_drawdown(data: pl.DataFrame):
     )
     
     # Define base chart
-    base = alt.Chart(df).encode(
+    base = alt.Chart(data).encode(
         alt.X("date:T", title="Date").axis(format="%b %Y", labelAngle=-45),
         tooltip=[
             alt.Tooltip(f"drawdown:Q", title="Drawdown", format='.2%'),
@@ -142,4 +184,13 @@ def iplot_drawdown(data: pl.DataFrame):
 #------------------------------#
 
 def iplot_histogram_of_returns():
+    pass
+
+
+
+#------------------------------#
+#--- CUMULATIVE RETURNS -------#
+#------------------------------#
+
+def iplot_cumulative_returns():
     pass
