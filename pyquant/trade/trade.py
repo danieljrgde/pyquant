@@ -15,16 +15,16 @@ class Trade:
     commissions: Dict[str, float]                           # commissions applied to the trade
     total_commissions: float                                # Total commissions applied to the trade
     id: str = field(default_factory=lambda: str(uuid4()))   # Unique identifier
-    
-    
+
+
     #------------------------------#
     #--- PROPERTIES ---------------#
     #------------------------------#
-    
+
     @property
     def side(self) -> OrderSide:
         return self.order.side
-    
+
     @property
     def symbol(self) -> str:
         return self.order.symbol

@@ -1,39 +1,23 @@
 from datetime import datetime
-from typing import Dict, List
+from typing import List
 
-import polars as pl
-import yfinance as yf
 from tqdm import tqdm
 
 from pyquant.backtest.backtest_results import BacktestResults
 from pyquant.broker import Broker
+from pyquant.data import DataProvider, YFinanceProvider
 from pyquant.portfolio import Portfolio
 from pyquant.strategy import Strategy
 
 
 class Backtest:
-    
-    def __init__(self, strategy: Strategy, portfolio: Portfolio, broker: Broker):
+
+    def __init__(self, strategy: Strategy, portfolio: Portfolio, broker: Broker,
+                 data_provider: DataProvider | None = None):
         self.strategy = strategy
         self.portfolio = portfolio
         self.broker = broker
-    
-    
-    
-    #------------------------------#
-    #--- LOAD OHLCV ---------------#
-    #------------------------------#
-    
-    @staticmethod
-    def load_ohlcv(symbols: List[str], date_start: datetime, date_end: datetime, interval):
-        dfs = []
-        for symbol in symbols:
-            ticker = yf.Ticker(symbol)
-            df = ticker.history(interval=interval, start=date_start, end=date_end).reset_index()
-            df = pl.from_pandas(df)
-            df = df.rename(lambda x: f"{symbol}_" + "_".join(x.lower().split(" "))).rename({ f"{symbol}_date": "date" })
-            dfs.append(df)
-        return pl.concat(dfs, how="align")
+        self.data_provider = data_provider if data_provider else YFinanceProvider()
         
     
     
@@ -41,10 +25,10 @@ class Backtest:
     #--- RUN ----------------------#
     #------------------------------#
     
-    def run(self, symbols: List[str], date_start: datetime, date_end: datetime, interval) -> None:
-        
+    def run(self, symbols: List[str], date_start: datetime, date_end: datetime, interval: str) -> None:
+
         # Load and preprocess ohlcv
-        df_ohlcv = self.load_ohlcv(symbols, date_start, date_end, interval)
+        df_ohlcv = self.data_provider.load_ohlcv(symbols, date_start, date_end, interval)
         df_ohlcv = self.strategy.generate_signals(symbols, df_ohlcv)
         
         # Iterate over ohlcv
@@ -62,7 +46,8 @@ class Backtest:
             self.broker.place_orders(orders)
             
             # Execute valid orders
-            self.broker.execute_orders(ohlcv, self.portfolio)
+            trades = self.broker.execute_orders(ohlcv, self.portfolio.cash, self.portfolio.holdings)
+            self.portfolio.update(trades)
             
             # Register portfolio snapshot
             self.portfolio.history.record_snapshot(ohlcv["date"], self.portfolio.cash, self.portfolio.holdings)
