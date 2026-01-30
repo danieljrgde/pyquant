@@ -1,14 +1,10 @@
 import polars as pl
-
 from strategy import Strategy
 
 
 class BarUpDnStrategy(Strategy):
-    
-    def set_indicators(self, df: pl.DataFrame) -> pl.DataFrame:
-        pass
-        
-    
-    def next(self, row):
-        pass
-        
+	def set_indicators(self, df: pl.DataFrame) -> pl.DataFrame:
+		pass
+
+	def next(self, row):
+		pass

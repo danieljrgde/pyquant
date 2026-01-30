@@ -1,81 +1,73 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict
 from uuid import uuid4
 
 from .enums import OrderSide, OrderStatus, OrderType, TimeInForce
 
-#------------------------------#
-#--- BASE ORDER ---------------#
-#------------------------------#
+# ------------------------------#
+# --- BASE ORDER ---------------#
+# ------------------------------#
+
 
 @dataclass
 class Order(ABC):
-    symbol: str                                             # Asset being traded (e.g., 'AAPL', 'BTC')
-    side: OrderSide                                         # Buy or Sell
-    quantity: int                                           # Number of units
-    date: datetime                                          # When the order was placed
-    order_type: OrderType = OrderType.MARKET                # Type of order
-    time_in_force: TimeInForce = TimeInForce.DAY            # Order duration
-    status: OrderStatus = OrderStatus.PENDING               # Current status
-    id: str = field(default_factory=lambda: str(uuid4()))   # Unique identifier
+	symbol: str  # Asset being traded (e.g., 'AAPL', 'BTC')
+	side: OrderSide  # Buy or Sell
+	quantity: int  # Number of units
+	date: datetime  # When the order was placed
+	order_type: OrderType = OrderType.MARKET  # Type of order
+	time_in_force: TimeInForce = TimeInForce.DAY  # Order duration
+	status: OrderStatus = OrderStatus.PENDING  # Current status
+	id: str = field(default_factory=lambda: str(uuid4()))  # Unique identifier
+
+	def _set_status(self, status: OrderStatus) -> None:
+		if self.status != OrderStatus.PENDING:
+			raise RuntimeError("Order is not in a pending state.")
+		self.status = status
+
+	def is_expired(self, date: datetime) -> bool:
+		return self.time_in_force == TimeInForce.DAY and date.date() > self.date.date()
+
+	def cancel(self) -> None:
+		self._set_status(OrderStatus.CANCELLED)
+
+	def execute(self) -> None:
+		self._set_status(OrderStatus.EXECUTED)
+
+	@abstractmethod
+	def is_executable(self, cash: float, holdings: dict[str, float], execution_price: float, total_commissions: float) -> bool:
+		pass
 
 
-    def _set_status(self, status: OrderStatus) -> None:
-        if self.status != OrderStatus.PENDING:
-            raise RuntimeError("Order is not in a pending state.")
-        self.status = status
+# ------------------------------#
+# --- MARKET -------------------#
+# ------------------------------#
 
-
-    def is_expired(self, date: datetime) -> bool:
-        return self.time_in_force == TimeInForce.DAY and date.date() > self.date.date()
-
-
-    def cancel(self) -> None:
-        self._set_status(OrderStatus.CANCELLED)
-
-
-    def execute(self) -> None:
-        self._set_status(OrderStatus.EXECUTED)
-
-
-    @abstractmethod
-    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
-        pass
-
-
-
-#------------------------------#
-#--- MARKET -------------------#
-#------------------------------#
 
 @dataclass
 class MarketOrder(Order):
-    order_type: OrderType = OrderType.MARKET
+	order_type: OrderType = OrderType.MARKET
+
+	def is_executable(self, cash: float, holdings: dict[str, float], execution_price: float, total_commissions: float) -> bool:
+		if self.side == OrderSide.BUY:
+			return cash >= self.quantity * execution_price + total_commissions
+		return holdings.get(self.symbol, 0.0) >= self.quantity
 
 
-    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
-        if self.side == OrderSide.BUY:
-            return cash >= self.quantity * execution_price + total_commissions
-        else:  # SELL
-            return holdings.get(self.symbol, 0.0) >= self.quantity
+# ------------------------------#
+# --- LIMIT --------------------#
+# ------------------------------#
 
-
-
-#------------------------------#
-#--- LIMIT --------------------#
-#------------------------------#
 
 @dataclass(kw_only=True)
 class LimitOrder(Order):
-    limit_price: float
-    order_type: OrderType = OrderType.LIMIT
+	limit_price: float
+	order_type: OrderType = OrderType.LIMIT
 
-
-    def is_executable(self, cash: float, holdings: Dict[str, float], execution_price: float, total_commissions: float) -> bool:
-        if self.side == OrderSide.BUY and self.limit_price >= execution_price:
-            return cash >= self.quantity * execution_price + total_commissions
-        elif self.side == OrderSide.SELL and self.limit_price <= execution_price:
-            return holdings.get(self.symbol, 0.0) >= self.quantity
-        return False
+	def is_executable(self, cash: float, holdings: dict[str, float], execution_price: float, total_commissions: float) -> bool:
+		if self.side == OrderSide.BUY and self.limit_price >= execution_price:
+			return cash >= self.quantity * execution_price + total_commissions
+		if self.side == OrderSide.SELL and self.limit_price <= execution_price:
+			return holdings.get(self.symbol, 0.0) >= self.quantity
+		return False

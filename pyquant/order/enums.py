@@ -1,26 +1,26 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class OrderStatus(Enum):
-    PENDING = "pending"
-    EXECUTED = "executed"
-    CANCELLED = "cancelled"
+class OrderStatus(StrEnum):
+	PENDING = "pending"
+	EXECUTED = "executed"
+	CANCELLED = "cancelled"
 
 
-class OrderSide(Enum):
-    BUY = "buy"
-    SELL = "sell"
+class OrderSide(StrEnum):
+	BUY = "buy"
+	SELL = "sell"
 
 
-class OrderType(Enum):
-    MARKET = "market"
-    LIMIT = "limit"
-    STOP = "stop"
-    STOP_LIMIT = "stop_limit"
+class OrderType(StrEnum):
+	MARKET = "market"
+	LIMIT = "limit"
+	STOP = "stop"
+	STOP_LIMIT = "stop_limit"
 
 
-class TimeInForce(Enum):
-    DAY = "Day"
-    GTC = "GTC"
-    IOC = "IOC"
-    FOK = "FOK"
+class TimeInForce(StrEnum):
+	DAY = "Day"
+	GTC = "GTC"
+	IOC = "IOC"
+	FOK = "FOK"
