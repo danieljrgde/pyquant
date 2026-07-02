@@ -108,9 +108,7 @@ class OHLCVFillPolicy(FillPolicy):
 			return []
 		return [self._fill(order, price, event.timestamp)]
 
-	def _fill_trailing_stop(
-		self, order: TrailingStopOrder, event: OHLCV
-	) -> list[Fill]:
+	def _fill_trailing_stop(self, order: TrailingStopOrder, event: OHLCV) -> list[Fill]:
 		if order.side == OrderSide.SELL:
 			if order._peak_price is None:
 				order._peak_price = event.high
@@ -185,9 +183,7 @@ class TickFillPolicy(FillPolicy):
 		price = max(event.bid, order.limit_price)
 		return [self._fill(order, price, event.timestamp)]
 
-	def _fill_trailing_stop(
-		self, order: TrailingStopOrder, event: Tick
-	) -> list[Fill]:
+	def _fill_trailing_stop(self, order: TrailingStopOrder, event: Tick) -> list[Fill]:
 		price = event.price
 		if order.side == OrderSide.SELL:
 			if order._peak_price is None:

@@ -160,10 +160,8 @@ def iplot_equity(equity_curve: pd.Series):
 	)
 
 	# Configure and return
-	return (
-		chart
-		.configure_axis(labelFontSize=13, titleFontSize=15)
-		.configure_view(strokeWidth=0)
+	return chart.configure_axis(labelFontSize=13, titleFontSize=15).configure_view(
+		strokeWidth=0
 	)
 
 
@@ -218,10 +216,8 @@ def iplot_cumulative_returns(
 	)
 
 	# Configure and return
-	return (
-		chart
-		.configure_axis(labelFontSize=13, titleFontSize=15)
-		.configure_view(strokeWidth=0)
+	return chart.configure_axis(labelFontSize=13, titleFontSize=15).configure_view(
+		strokeWidth=0
 	)
 
 

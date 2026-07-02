@@ -18,9 +18,7 @@ def sharpe_pvalue(r: pd.Series, rf: float = 0.0) -> float:
 	try:
 		from scipy.stats import t as t_dist
 	except ImportError as e:
-		raise ImportError(
-			"scipy is required for p-values: pip install scipy"
-		) from e
+		raise ImportError("scipy is required for p-values: pip install scipy") from e
 	t = sharpe_tstat(r, rf=rf)
 	return float(t_dist.sf(t, df=len(r) - 1))
 
@@ -39,8 +37,6 @@ def returns_pvalue(r: pd.Series) -> float:
 	try:
 		from scipy.stats import t as t_dist
 	except ImportError as e:
-		raise ImportError(
-			"scipy is required for p-values: pip install scipy"
-		) from e
+		raise ImportError("scipy is required for p-values: pip install scipy") from e
 	t = returns_tstat(r)
 	return float(t_dist.sf(t, df=len(r) - 1))

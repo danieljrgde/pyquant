@@ -147,7 +147,13 @@ def test_summary_contains_expected_keys() -> None:
 	portfolio, broker = zero_cost_setup()
 	results = Backtest(DoNothing(), portfolio, broker).run(iter(bars))
 	summary = results.summary()
-	for key in ("total_return", "sharpe_ratio", "max_drawdown", "win_rate", "closed_trades"):
+	for key in (
+		"total_return",
+		"sharpe_ratio",
+		"max_drawdown",
+		"win_rate",
+		"closed_trades",
+	):
 		assert key in summary
 
 
@@ -166,7 +172,9 @@ def test_benchmark_metrics_available_when_benchmark_passed() -> None:
 		index=pd.DatetimeIndex(pd.bdate_range(start="2024-01-02", periods=50)),
 	)
 	portfolio, broker = zero_cost_setup()
-	results = Backtest(DoNothing(), portfolio, broker).run(iter(bars), benchmark=benchmark)
+	results = Backtest(DoNothing(), portfolio, broker).run(
+		iter(bars), benchmark=benchmark
+	)
 	# Should not raise
 	_ = results.beta()
 	_ = results.alpha()

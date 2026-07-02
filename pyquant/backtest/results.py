@@ -294,11 +294,13 @@ class BacktestResults:
 			"elapsed_seconds": self.elapsed_seconds,
 		}
 		if self.benchmark is not None:
-			result.update({
-				"beta": self.beta(),
-				"alpha": self.alpha(),
-				"tracking_error": self.tracking_error(),
-				"information_ratio": self.information_ratio(),
-				"correlation": self.correlation(),
-			})
+			result.update(
+				{
+					"beta": self.beta(),
+					"alpha": self.alpha(),
+					"tracking_error": self.tracking_error(),
+					"information_ratio": self.information_ratio(),
+					"correlation": self.correlation(),
+				}
+			)
 		return result

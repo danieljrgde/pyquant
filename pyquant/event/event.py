@@ -127,9 +127,9 @@ class FXEvent(Event):
 	pricing currency. rate = units of quote per 1 unit of base.
 	"""
 
-	base: Currency    # foreign currency (e.g. Currency.EUR in EUR/USD)
-	quote: Currency   # pricing currency (e.g. Currency.USD in EUR/USD)
-	rate: float       # units of quote per 1 unit of base
+	base: Currency  # foreign currency (e.g. Currency.EUR in EUR/USD)
+	quote: Currency  # pricing currency (e.g. Currency.USD in EUR/USD)
+	rate: float  # units of quote per 1 unit of base
 
 
 # -------------------------------- #

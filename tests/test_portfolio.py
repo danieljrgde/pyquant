@@ -81,7 +81,9 @@ def test_close_records_negative_pnl(portfolio: Portfolio, aapl: Stock) -> None:
 	assert portfolio.realized_pnl == pytest.approx(-100.0)  # 10 * (90-100)
 
 
-def test_partial_close_leaves_residual_position(portfolio: Portfolio, aapl: Stock) -> None:
+def test_partial_close_leaves_residual_position(
+	portfolio: Portfolio, aapl: Stock
+) -> None:
 	portfolio.book_trade(make_trade(aapl, OrderSide.BUY, 10.0, 100.0))
 	portfolio.book_trade(make_trade(aapl, OrderSide.SELL, 6.0, 110.0, ts=T2))
 	assert portfolio.positions["AAPL"].quantity == pytest.approx(4.0)
@@ -98,7 +100,9 @@ def test_buy_reduces_cash(portfolio: Portfolio, aapl: Stock) -> None:
 	assert portfolio.cash == pytest.approx(initial_cash - 10.0 * 100.0)
 
 
-def test_total_equity_includes_position_value(portfolio: Portfolio, aapl: Stock) -> None:
+def test_total_equity_includes_position_value(
+	portfolio: Portfolio, aapl: Stock
+) -> None:
 	portfolio.book_trade(make_trade(aapl, OrderSide.BUY, 10.0, 100.0))
 	portfolio.update_price("AAPL", 120.0)
 	# cash spent = 10*100 = 1000; position value at 120 = 1200

@@ -31,7 +31,9 @@ class Backtest:
 		stream: Iterable[Event],
 		benchmark: pd.Series | None = None,
 	) -> BacktestResults:
-		"""Run the event loop and return results. stream must be ascending by timestamp.
+		"""Run the event loop and return results.
+
+		stream must be ascending by timestamp.
 		"""
 		t0 = time.perf_counter()
 		_sessions: dict = {}

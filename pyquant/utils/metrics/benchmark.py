@@ -29,16 +29,12 @@ def alpha(
 	return excess_r - b * excess_b
 
 
-def tracking_error(
-	r: pd.Series, benchmark_r: pd.Series, p: int = 252
-) -> float:
+def tracking_error(r: pd.Series, benchmark_r: pd.Series, p: int = 252) -> float:
 	"""Annualized volatility of active returns."""
 	return active_return(r, benchmark_r).std() * np.sqrt(p)
 
 
-def information_ratio(
-	r: pd.Series, benchmark_r: pd.Series, p: int = 252
-) -> float:
+def information_ratio(r: pd.Series, benchmark_r: pd.Series, p: int = 252) -> float:
 	"""Annualized active return per unit of tracking error."""
 	ar = active_return(r, benchmark_r)
 	std = ar.std()

@@ -2,9 +2,7 @@ import numpy as np
 import pandas as pd
 
 
-def rolling_sharpe(
-	r: pd.Series, window: int = 252, rf: float = 0.0
-) -> pd.Series:
+def rolling_sharpe(r: pd.Series, window: int = 252, rf: float = 0.0) -> pd.Series:
 	"""Rolling annualized Sharpe ratio over a lookback window."""
 	excess = r - rf / window
 	mean = excess.rolling(window).mean()
@@ -27,9 +25,7 @@ def rolling_drawdown(eq: pd.Series, window: int = 252) -> pd.Series:
 	return eq.rolling(window).apply(_max_dd, raw=False)
 
 
-def rolling_beta(
-	r: pd.Series, benchmark_r: pd.Series, window: int = 252
-) -> pd.Series:
+def rolling_beta(r: pd.Series, benchmark_r: pd.Series, window: int = 252) -> pd.Series:
 	"""Rolling beta of strategy returns relative to benchmark."""
 	r, b = r.align(benchmark_r, join="inner")
 	return r.rolling(window).cov(b) / b.rolling(window).var()

@@ -6,5 +6,6 @@ def max_drawdown(eq):
 def calmar(eq, p=252):
 	"""CAGR divided by absolute maximum drawdown."""
 	from pyquant.utils.metrics.returns import cagr
+
 	mdd = abs(max_drawdown(eq))
 	return cagr(eq, p) / mdd if mdd else float("inf")
