@@ -1,23 +1,52 @@
 # ------------------------------ #
+# --- BUILD SYSTEM ------------- #
+# ------------------------------ #
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+
+# ------------------------------ #
 # --- PROJECT ------------------ #
 # ------------------------------ #
 
 [project]
 name = "pyquant"
 version = "0.1.0"
-description = "A Python library for quantitative finance"
+description = "Event-driven backtesting framework for quantitative equity strategies"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "altair>=5.5.0",
-    "polars>=1.26.0",
-    "tqdm>=4.67.1",
-    "yfinance>=0.2.55",
+    "numpy>=2.0",
+    "pandas>=2.0",
+]
+
+[project.urls]
+Source = "https://github.com/danieljrgde/pyquant"
+
+[project.optional-dependencies]
+plots = [
+    "matplotlib>=3.9",
+    "altair>=5.0",
+]
+stats = [
+    "scipy>=1.13",
 ]
 
 [dependency-groups]
 dev = [
-    "ipykernel>=6.29.5",
+    "mypy>=2.1.0",
+    "pre-commit>=4.6.0",
+    "pytest>=9.1.1",
+    "ruff>=0.15.20",
+]
+examples = [
+    "yfinance>=0.2",
+    "matplotlib>=3.9",
+    "altair>=5.0",
+    "scipy>=1.13",
+    "jupyter>=1.0",
 ]
 
 
@@ -34,84 +63,72 @@ include = [
     "tests/**/*.py",
     "examples/**/*.py",
 ]
-exclude = [
-]
 
-# 
-line-length = 128
-indent-width = 4
-target-version = "py312"
-cache-dir = ".cache/ruff"
+target-version = "py313"
 
 # --- LINT --------------------- #
 
 [tool.ruff.lint]
 
-# Rules selection
-select = ["ALL"]
+select = [
+    # Correctness
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes - undefined names, unused imports, redefinitions
+
+    # Imports
+    "I",     # isort - consistent import ordering
+
+    # Style & modernisation
+    "N",     # pep8-naming - classes, functions, variables
+    "UP",    # pyupgrade - modern syntax for the py313 target
+
+    # Bug prevention
+    "B",     # flake8-bugbear - likely bugs and design issues
+    "PERF",  # perflint - performance anti-patterns (matters in the engine's hot loop)
+
+    # Cleanup
+    "C4",    # flake8-comprehensions - idiomatic list/dict/set comprehensions
+    "SIM",   # flake8-simplify - simplifiable constructs
+    "PIE",   # flake8-pie - misc lints
+    "RET",   # flake8-return - return statement issues
+
+    # Pylint & ruff
+    "PL",    # pylint - errors, warnings, refactoring hints
+    "RUF",   # ruff-specific rules
+]
+
 ignore = [
-    
-    # Flake8-annotations (ANN)
-    "ANN002",   # Missing type annotation for *{name}
-    "ANN003",   # Missing type annotation for **{name}
 
     # Warning (W)
     "W191",     # Indentation contains tabs
 
-    # Pydocstyle (D)
-    "D203",     # 1 blank line required before class docstring
-    "D206",     # Docstring should be indented with spaces, not tabs
-    "D213",     # Multi-line docstring summary should start at the second line
-    "D407",     # Missing dashed underline after section ("{name}")
-    "D408",     # Section underline should be in the line following the section's name ("{name}")
+    # Naming (N) - uppercase single-letter vars are idiomatic in financial math
+    "N806",     # Variable in function should be lowercase (e.g. `L` for limit price)
 
-    # TODO: Remove when in production
-    "ANN201",  # Missing return type annotation for public function
-    "ANN202",  # Missing return type annotation for protected function
-    "E501",    # Line too long (exceeds the configured line length)
-    "ANN001",  # Missing type annotation for function argument
-    "RUF012",  # Use of deprecated or removed functionality
-    "ARG002",  # Unused function argument
-    "ANN204",  # Missing type annotation for variable
-    "ERA001",  # Bare `except:` detected
-    "PLR0911", # Too many return statements in function
-    "EM101",   # Syntax error in the code
-    "EM102",   # Indentation error in the code
-    "TRY003",  # Use of bare `except` without specifying exception type
-    "B904",    # Within a `try` block, use `raise ... from ...` to indicate exception chaining
-    "D100",    # Missing docstring in public module
-    "D101",    # Missing docstring in public class
-    "D102",    # Missing docstring in public method
-    "D103",    # Missing docstring in public function
-    "D104",    # Missing docstring in public package
-    "D105",    # Missing docstring in magic method
-    "D106",    # Missing docstring in public nested class
-    "D107",    # Missing docstring in __init__ method
-    "D413",    # Missing blank line after last section
-    "F821",    # Undefined name detected (duplicate entry)
-    "D205",    # 1 blank line required between summary line and description
-    "DJ012",   # Middleware order is incorrect in Django settings
-    "D401",    # First line of docstring should be in imperative mood
-    "ARG001",  # Unused variable in function argument
-    "SLF001",  # Use of `self` is required in instance methods
-    "F841",    # Local variable assigned but never used
-    "COM812",  # Missing trailing comma in multi-line data structure
+    # Pylint (PL)
+    "PLC0415",  # Import outside of top-level - matplotlib / altair / pandas are deferred intentionally
+    "PLR0911",  # Too many return statements
+    "PLR0913",  # Too many arguments - results/config classes legitimately exceed 5
+    "PLR2004",  # Magic value comparison - 252 (trading days) and similar are domain constants
+
+    # Ruff (RUF)
+    "RUF012",   # Mutable class attributes should be annotated with ClassVar
 
 ]
 
-# Allow fix for all enabled rules (when `--fix`) is provided.
-fixable = ["ALL"]
-unfixable = []
-
-# Allow unused variables when underscore-prefixed.
-dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["E501"]
 
 # --- FORMAT ------------------- #
 
 [tool.ruff.format]
-quote-style = "double"
 indent-style = "tab"
-skip-magic-trailing-comma = false
-line-ending = "auto"
-docstring-code-format = false
-docstring-code-line-length = "dynamic"
+
+
+# ------------------------------ #
+# --- PYTEST ------------------- #
+# ------------------------------ #
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,78 +1,52 @@
 from abc import ABC, abstractmethod
-from typing import Dict, List, Tuple
 
-from pyquant.order import Order, OrderSide, OrderType
+from pyquant.core.order import Order, OrderSide
 
-# ------------------------------#
-# --- BASE COMMISSION ----------#
-# ------------------------------#
+# -------------------------------- #
+# --- BASE CLASS ----------------- #
+# -------------------------------- #
 
 
 class Commission(ABC):
+	"""Plugin boundary for brokerage commission calculation.
+
+	Subclass this to model your broker's fee structure. The framework calls
+	calculate() once per filled order; the result is deducted from portfolio
+	cash and recorded on the resulting Trade.
+
+	The execution_price passed in is the actual fill price after slippage, so
+	percentage-based implementations will compute the correct notional value
+	without any further adjustment.
+	"""
+
 	@abstractmethod
-	def calculate_commission(self, order: Order, execution_price: float) -> float:
-		pass
+	def calculate(self, order: Order, execution_price: float) -> float: ...
 
 
-# ------------------------------#
-# --- FIXED COMMISSION ---------#
-# ------------------------------#
+# -------------------------------- #
+# --- BUILT-IN IMPLEMENTATIONS --- #
+# -------------------------------- #
 
 
 class FixedCommission(Commission):
-	def __init__(self, buy_fixed: float, sell_fixed: float):
+	"""A flat fee per order, with separate buy and sell rates."""
+
+	def __init__(self, buy_fixed: float = 1.0, sell_fixed: float = 1.0):
 		self.buy_fixed = buy_fixed
 		self.sell_fixed = sell_fixed
 
-	def calculate_commission(self, order: Order, execution_price: float) -> float:
-		if order.side == OrderSide.BUY:
-			return self.buy_fixed
-		return self.sell_fixed
-
-
-# ------------------------------#
-# --- PERCENTAGE COMMISSION ----#
-# ------------------------------#
+	def calculate(self, order: Order, execution_price: float) -> float:
+		return self.buy_fixed if order.side == OrderSide.BUY else self.sell_fixed
 
 
 class PercentageCommission(Commission):
-	def __init__(self, buy_pct: float, sell_pct: float):
+	"""A percentage of notional value, with separate buy and sell rates."""
+
+	def __init__(self, buy_pct: float = 0.001, sell_pct: float = 0.001):
 		self.buy_pct = buy_pct
 		self.sell_pct = sell_pct
 
-	def calculate_commission(self, order: Order, execution_price: float) -> float:
-		if order.side == OrderSide.BUY:
-			return execution_price * order.quantity * self.buy_pct
-		return execution_price * order.quantity * self.sell_pct
-
-
-# ------------------------------#
-# --- MAKER TAKER COMMISSION ---#
-# ------------------------------#
-
-
-class MakerTakerCommission(Commission):
-	def __init__(self, maker_pct: float, taker_pct: float):
-		self.maker_pct = maker_pct
-		self.taker_pct = taker_pct
-
-	def calculate_commission(self, order: Order, execution_price: float) -> float:
-		pct = self.maker_pct if order.order_type == OrderType.LIMIT else self.taker_pct
-		return pct * order.quantity * execution_price
-
-
-# ------------------------------#
-# --- TIERED COMMISSION --------#
-# ------------------------------#
-
-
-class TieredCommission(Commission):
-	def __init__(self, tiers: list[tuple[float, float]]):
-		self.tiers = sorted(tiers, key=lambda x: x[0])
-
-	def calculate_commission(self, order: Order, execution_price: float) -> float:
-		trade_value = order.quantity * execution_price
-		for threshold, pct in reversed(self.tiers):
-			if trade_value >= threshold:
-				return trade_value * pct
-		return 0.0
+	def calculate(self, order: Order, execution_price: float) -> float:
+		pct = self.buy_pct if order.side == OrderSide.BUY else self.sell_pct
+		notional = execution_price * order.quantity * order.instrument.get_multiplier()
+		return notional * pct

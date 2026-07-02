@@ -1,66 +1,44 @@
 from abc import ABC, abstractmethod
-from typing import Dict, Tuple
 
-# ------------------------------#
-# --- BASE SPREAD --------------#
-# ------------------------------#
+from pyquant.event.event import OHLCV, MarketEvent, OrderBookSnapshot, Tick
+
+# -------------------------------- #
+# --- BASE CLASS ----------------- #
+# -------------------------------- #
 
 
 class Spread(ABC):
+	"""Plugin boundary for bid/ask price estimation. Subclass for your data type."""
+
 	@abstractmethod
-	def get_bid_ask(self, symbol: str, ohlcv: Dict) -> Tuple[float, float]:
-		"""Returns bid and ask prices."""
-		pass
+	def get_bid_ask(self, event: MarketEvent) -> tuple[float, float]: ...
 
 
-# ------------------------------#
-# --- NO SPREAD ----------------#
-# ------------------------------#
-
-
-class NoSpread(Spread):
-	"""Applies a fixed bid-ask spread percentage."""
-
-	def get_bid_ask(self, symbol: str, ohlcv: Dict) -> Tuple[float, float]:
-		close_price = ohlcv[f"{symbol}_close"]
-		return close_price, close_price
-
-
-# ------------------------------#
-# --- FIXED SPREAD -------------#
-# ------------------------------#
+# -------------------------------- #
+# --- BUILT-IN IMPLEMENTATIONS --- #
+# -------------------------------- #
 
 
 class FixedSpread(Spread):
-	"""Applies a fixed bid-ask spread percentage."""
+	"""Estimates spread around last_price using a fixed percentage."""
 
-	def __init__(self, spread_pct: float = 0.001):
+	def __init__(self, spread_pct: float = 0.0005):
 		self.spread_pct = spread_pct
 
-	def get_bid_ask(self, symbol: str, ohlcv: Dict) -> Tuple[float, float]:
-		mid_price = (ohlcv[f"{symbol}_high"] + ohlcv[f"{symbol}_low"]) / 2
-		bid_price = mid_price * (1 - self.spread_pct / 2)
-		ask_price = mid_price * (1 + self.spread_pct / 2)
-		return bid_price, ask_price
+	def get_bid_ask(self, event: OHLCV) -> tuple[float, float]:
+		half = event.last_price * self.spread_pct / 2
+		return event.last_price - half, event.last_price + half
 
 
-# ------------------------------#
-# --- VOLATILITY SPREAD --------#
-# ------------------------------#
+class QuotedSpread(Spread):
+	"""Uses the real quoted bid/ask from tick data. No estimation needed."""
+
+	def get_bid_ask(self, event: Tick) -> tuple[float, float]:
+		return event.bid, event.ask
 
 
-class VolatilitySpread(Spread):
-	"""Spread widens when price volatility increases."""
+class TopOfBookSpread(Spread):
+	"""Uses best bid/ask at level 0 of the order book."""
 
-	def __init__(self, base_spread_pct: float = 0.0005, volatility_factor: float = 0.005):
-		self.base_spread_pct = base_spread_pct
-		self.volatility_factor = volatility_factor
-
-	def get_bid_ask(self, symbol: str, ohlcv: Dict) -> Tuple[float, float]:
-		volatility = abs(ohlcv[f"{symbol}_high"] - ohlcv[f"{symbol}_low"]) / ohlcv[f"{symbol}_low"]
-		spread_pct = self.base_spread_pct + (volatility * self.volatility_factor)
-
-		mid_price = (ohlcv[f"{symbol}_high"] + ohlcv[f"{symbol}_low"]) / 2
-		bid_price = mid_price * (1 - spread_pct / 2)
-		ask_price = mid_price * (1 + spread_pct / 2)
-		return bid_price, ask_price
+	def get_bid_ask(self, event: OrderBookSnapshot) -> tuple[float, float]:
+		return event.bids[0][0], event.asks[0][0]
