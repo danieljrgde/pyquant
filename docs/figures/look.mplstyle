@@ -1,0 +1,20 @@
+# The look of every figure in the documentation. conf.py applies it
+axes.axisbelow: True
+axes.edgecolor: e6e6e6
+axes.grid: True
+axes.grid.axis: y
+axes.labelcolor: 666666
+axes.spines.right: False
+axes.spines.top: False
+axes.titlelocation: left
+axes.titlesize: 11
+axes.titleweight: bold
+figure.constrained_layout.use: True
+font.size: 10
+grid.color: e6e6e6
+legend.frameon: False
+lines.linewidth: 1.6
+svg.fonttype: path
+text.color: 191919
+xtick.color: 666666
+ytick.color: 666666

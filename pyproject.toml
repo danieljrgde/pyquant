@@ -1,25 +1,24 @@
-# ------------------------------ #
-# --- BUILD SYSTEM ------------- #
-# ------------------------------ #
+# --- BUILD SYSTEM ---
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 
-# ------------------------------ #
-# --- PROJECT ------------------ #
-# ------------------------------ #
+# --- PROJECT ---
 
 [project]
 name = "pyquant"
 version = "0.1.0"
 description = "Event-driven backtesting framework for quantitative equity strategies"
 readme = "README.md"
-requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.15"
 dependencies = [
     "numpy>=2.0",
     "pandas>=2.0",
+    "pydantic>=2.14.4",
 ]
 
 [project.urls]
@@ -36,99 +35,174 @@ stats = [
 
 [dependency-groups]
 dev = [
-    "mypy>=2.1.0",
     "pre-commit>=4.6.0",
-    "pytest>=9.1.1",
-    "ruff>=0.15.20",
+    "pytest>=9.2",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
-examples = [
-    "yfinance>=0.2",
-    "matplotlib>=3.9",
-    "altair>=5.0",
-    "scipy>=1.13",
-    "jupyter>=1.0",
+docs = [
+    "furo>=2025.12.19",
+    "myst-parser>=5.2.1",
+    "sphinx>=9.2.0",
+    "sphinx-copybutton>=0.5.2",
+    "sphinx-design>=0.8.0",
+    "sphinxcontrib-mermaid>=2.1.1",
 ]
 
 
-# ------------------------------ #
-# --- RUFF --------------------- #
-# ------------------------------ #
+# --- RUFF ---
+
+# The Python version comes from `requires-python`, so it is not set here.
+# Rules are listed explicitly because ruff's default set changes between releases.
 
 [tool.ruff]
-
-# Files to include in the check.
-include = [
-    "pyproject.toml",
-    "pyquant/**/*.py",
-    "tests/**/*.py",
-    "examples/**/*.py",
-]
-
-target-version = "py313"
-
-# --- LINT --------------------- #
-
-[tool.ruff.lint]
-
-select = [
-    # Correctness
-    "E",     # pycodestyle errors
-    "W",     # pycodestyle warnings
-    "F",     # pyflakes - undefined names, unused imports, redefinitions
-
-    # Imports
-    "I",     # isort - consistent import ordering
-
-    # Style & modernisation
-    "N",     # pep8-naming - classes, functions, variables
-    "UP",    # pyupgrade - modern syntax for the py313 target
-
-    # Bug prevention
-    "B",     # flake8-bugbear - likely bugs and design issues
-    "PERF",  # perflint - performance anti-patterns (matters in the engine's hot loop)
-
-    # Cleanup
-    "C4",    # flake8-comprehensions - idiomatic list/dict/set comprehensions
-    "SIM",   # flake8-simplify - simplifiable constructs
-    "PIE",   # flake8-pie - misc lints
-    "RET",   # flake8-return - return statement issues
-
-    # Pylint & ruff
-    "PL",    # pylint - errors, warnings, refactoring hints
-    "RUF",   # ruff-specific rules
-]
-
-ignore = [
-
-    # Warning (W)
-    "W191",     # Indentation contains tabs
-
-    # Naming (N) - uppercase single-letter vars are idiomatic in financial math
-    "N806",     # Variable in function should be lowercase (e.g. `L` for limit price)
-
-    # Pylint (PL)
-    "PLC0415",  # Import outside of top-level - matplotlib / altair / pandas are deferred intentionally
-    "PLR0911",  # Too many return statements
-    "PLR0913",  # Too many arguments - results/config classes legitimately exceed 5
-    "PLR2004",  # Magic value comparison - 252 (trading days) and similar are domain constants
-
-    # Ruff (RUF)
-    "RUF012",   # Mutable class attributes should be annotated with ClassVar
-
-]
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["E501"]
-
-# --- FORMAT ------------------- #
+cache-dir = ".cache/ruff" # every tool caches under .cache/; ty keeps no cache
+line-length = 100
 
 [tool.ruff.format]
-indent-style = "tab"
+indent-style = "tab" # this project's convention
+docstring-code-format = true
+
+[tool.ruff.lint]
+# Preview rules only run when listed by their exact code, as those at the end are.
+preview = true
+explicit-preview-rules = true
+select = [
+    "A",    # shadowed builtins
+    "ANN",  # missing annotations
+    "ASYNC", # blocking calls in async code
+    "B",    # likely bugs
+    "BLE",  # blind except
+    "C4",   # comprehensions
+    "C90",  # cyclomatic complexity
+    "D",    # docstring format
+    "DTZ",  # naive datetimes
+    "E",    # pycodestyle errors
+    "ERA",  # commented-out code
+    "F",    # pyflakes
+    "FBT001", # flags passed by position
+    "FBT002", # same
+    "FURB", # modern replacements
+    "G",    # logging format
+    "I",    # import order
+    "ISC004", # a missing comma in a list of strings
+    "ICN",  # standard import aliases, such as `np`
+    "LOG",  # logging misuse
+    "N",    # naming
+    "PERF", # needless work in loops
+    "PGH004", # `noqa` without naming the rule
+    "PIE",  # redundant code
+    "PLC",  # pylint conventions
+    "PLE",  # pylint errors
+    "PLR0917", # more than five positional parameters
+    "PLR1", # pylint simplifications
+    "PLR5", # `else: if` instead of `elif`
+    "PLW",  # pylint warnings
+    "PT",   # pytest style
+    "PTH",  # pathlib over os.path
+    "RET",  # return flow
+    "RUF",  # ruff-specific
+    "S",    # security
+    "SIM",  # simplifications
+    "SLF",  # use of another object's private members
+    "TD003", # a TODO without a link
+    "TID",  # relative imports
+    "TRY",  # exception handling
+    "UP",   # outdated syntax
+    "W",    # pycodestyle warnings
+
+    # Preview rules
+    "B909",    # changing a collection while looping over it
+    "PLC2701", # importing private names
+    "RUF067",  # code in __init__.py beyond re-exports
+    "RUF069",  # comparing floats with ==
+]
+ignore = [
+    "ANN401",  # Any is sometimes the honest type at a boundary
+    "ASYNC109", # a timeout parameter is fine
+    "D100",    # D100 to D107: when to write a docstring is a judgment call
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D105",
+    "D106",
+    "D107",
+    "D206",    # this project indents with tabs
+    "D417",    # requiring every argument to be described produces filler
+    "E501",    # the formatter owns line length
+    "PERF203", # try/except in a loop is often the correct shape
+    "S311",    # random is fine outside cryptography
+    "S603",    # flags nearly every subprocess call
+    "S607",    # flags calling tools found on PATH
+    "TRY003",  # flags most descriptive exception messages
+    "W191",    # this project indents with tabs
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-self]
+extend-ignore-names = ["_meta"] # public in Django despite the underscore
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.pep8-naming]
+# Standard names in numerical code, such as X, X_train, d_K and `functional as F`
+extend-ignore-names = ["[A-Z]", "[A-Z]_*", "*_[A-Z]"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"**/{test_*,*_test,conftest}.py" = [
+    "ANN",  # tests don't need annotations
+    "FBT001", # parametrized flags
+    "PLC2701", # tests may reach into private code
+    "PLR0917", # tests may need many fixtures
+    "SLF",  # same
+    "S101", # assert is how tests check things
+    "S105", # fake credentials
+    "S106", # fake credentials
+]
 
 
-# ------------------------------ #
-# --- PYTEST ------------------- #
-# ------------------------------ #
+# --- TY ---
 
-[tool.pytest.ini_options]
+# The Python version comes from `requires-python`, so it is not set here.
+
+[tool.ty.environment]
+root = [".", "src", "examples", "docs/figures", "docs/extensions"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"        # name the rule being ignored
+disjoint-cast = "error"                 # a cast that can't be true
+mismatched-sentinel-name = "error"      # GONE = sentinel("MISSING")
+missing-type-argument = "error"         # list[int], not list
+non-exhaustive-match = "error"          # a match that forgets a case
+possibly-unresolved-reference = "error" # a name that may be unset on some path
+redundant-condition-strict = "error"    # checking what the types already guarantee
+unsound-return = "error"                # returning Any as if it were a checked type
+
+# Altair's mark_*() and configure_*() methods return Self through a decorator that
+# ty can't resolve, so every chained .encode() is reported as a missing attribute.
+[[tool.ty.overrides]]
+include = ["src/pyquant/performance/plots/interactive.py"]
+
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"
+
+
+# --- PYTEST ---
+
+[tool.pytest]
+strict = true                             # unknown marks, bad settings and passing xfails fail
+filterwarnings = ["error"]                # warnings fail, including files left open
+addopts = ["--import-mode=importlib"]     # test files in different folders may share a name
 testpaths = ["tests"]
+pythonpath = ["examples"]                 # the docs and examples share its sample_data.py
+cache_dir = ".cache/pytest"               # every tool caches under .cache/

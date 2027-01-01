@@ -2,6 +2,9 @@
 __pycache__/
 *.py[oc]
 build/
+
+# One page per class and function, made by Sphinx
+docs/reference/api/
 dist/
 wheels/
 *.egg-info
@@ -11,8 +14,7 @@ wheels/
 venv/
 
 # Linter / tooling caches
-.ruff_cache
-.mypy_cache
+.cache/
 .pytest_cache
 
 # Claude Code internal files
