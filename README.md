@@ -2,6 +2,8 @@
 
 Test trading strategies on past prices, before you risk money on them.
 
+**[Read the documentation](https://danieljrgde.github.io/pyquant/)**
+
 pyquant replays the past one event at a time. Your strategy sees each price as it arrives, sends orders to a simulated broker, and finds out how much it would have made. It's built like real trading: you have an account at a broker, an exchange fills your orders, and your portfolio holds what you own.
 
 ## Features
@@ -89,7 +91,7 @@ uv run python examples/sma_crossover.py
 | [The big picture](docs/concepts/big-picture.md) | See the parts of pyquant and how they relate |
 | [Common traps](docs/learn/trust/common-traps.md) | Avoid the traps of backtesting |
 
-To read all of it with figures, search and the full reference, build it and open `build/docs/index.html`:
+The [website](https://danieljrgde.github.io/pyquant/) has all of it, with figures, search and the full reference. To build it yourself and open `build/docs/index.html`:
 
 ```bash
 uv sync --all-groups --all-extras

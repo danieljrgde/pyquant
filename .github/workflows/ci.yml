@@ -24,3 +24,22 @@ jobs:
       - run: uv run ty check
       - run: uv run pytest
       - run: uv run sphinx-build -W docs build/docs
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: build/docs
+
+  publish-docs:
+    name: Publish docs
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # proves to Pages that this workflow sent the files
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

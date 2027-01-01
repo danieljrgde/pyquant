@@ -22,6 +22,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://danieljrgde.github.io/pyquant/"
 Source = "https://github.com/danieljrgde/pyquant"
 
 [project.optional-dependencies]

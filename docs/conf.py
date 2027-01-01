@@ -78,6 +78,7 @@ mermaid_height = "auto"  # as high as the diagram, instead of always 500 pixels
 
 html_theme = "furo"
 html_title = "pyquant"
+html_baseurl = "https://danieljrgde.github.io/pyquant/"  # so that search engines know the address
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_js_files = ["sidebar.js"]

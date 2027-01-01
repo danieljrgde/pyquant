@@ -28,7 +28,7 @@ The pages are Markdown files in `docs/`. This builds them, and stops at any brok
 uv run sphinx-build -W docs build/docs
 ```
 
-Then open `build/docs/index.html` in your browser.
+Then open `build/docs/index.html` in your browser. After every push to `main` that passes the checks, GitHub publishes the pages at <https://danieljrgde.github.io/pyquant/>.
 
 - **Every Python example runs in the tests,** page by page, from top to bottom. If a `text` block follows an example, it has to be exactly what the example prints. So if you change how pyquant behaves, `tests/test_docs.py` tells you which page is outdated.
 - **Each page has one job.** `learn/` teaches step by step, and each chapter uses only what came before. `concepts/` explains why things work as they do. `reference/` is for looking things up.
