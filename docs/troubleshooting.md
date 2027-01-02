@@ -54,6 +54,7 @@ print(results.orders_table[["type", "quantity", "status", "status_reason"]].to_s
 | `insufficient margin` | Too little equity is free for another position | Order less, or close something first |
 | `not enough to sell` | You don't hold that many | Check `quantity_held`, or allow `short_selling` |
 | `can't sell options you don't hold` | That isn't supported | Only sell what you bought |
+| `... isn't the instrument in your data` | Your order's instrument has the same symbol, but another type, currency, size or the like | Use `bar.instrument`, or create both the same way |
 | `... has expired` | The contract no longer exists | Trade the next one |
 | `the contract expired` | It ended while your order was waiting | Cancel or roll earlier |
 | `expired (DAY)`, `expired (GTD)` | Its time was over | Use a longer `time_in_force` |

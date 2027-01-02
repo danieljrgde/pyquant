@@ -128,6 +128,8 @@ The last one filled at once, so there's no reason to give.
 
 `DAY` counts the day of the next event. If you place it after today's close, as you do with daily bars, it's good for all of tomorrow.
 
+With a stop price, `IOC` and `FOK` wait until the price gets there. Only then it's now or never.
+
 ## Which orders get filled?
 
 When several orders wait for the same stock, older ones go first. That only matters if there isn't enough [volume](../trust/large-orders.md) or money for all of them.

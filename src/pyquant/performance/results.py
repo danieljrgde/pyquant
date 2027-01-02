@@ -178,7 +178,7 @@ class BacktestResults:
 	@cached_property
 	def daily_returns(self) -> pd.Series:
 		"""Gain or loss of each day, as a fraction."""
-		return self.daily_equity.pct_change().dropna()
+		return metrics.to_returns(self.daily_equity)
 
 	@cached_property
 	def benchmark_returns(self) -> pd.Series:
@@ -189,7 +189,7 @@ class BacktestResults:
 		"""
 		if self.benchmark is None:
 			raise ValueError("No benchmark provided. Pass benchmark= to Backtest.run().")
-		return metrics.to_daily(self.benchmark).pct_change().dropna()
+		return metrics.to_returns(metrics.to_daily(self.benchmark))
 
 	# --- RETURN AND RISK ---
 

@@ -23,6 +23,7 @@ from pyquant.performance.metrics import (
 	sharpe_ratio,
 	sharpe_tstat,
 	sortino_ratio,
+	to_returns,
 	total_return,
 	tracking_error,
 	volatility,
@@ -40,6 +41,12 @@ def returns() -> pd.Series:
 @pytest.fixture
 def benchmark() -> pd.Series:
 	return pd.Series(np.random.default_rng(1).normal(0.0, 0.01, size=600))
+
+
+def test_returns_stop_once_nothing_is_left() -> None:
+	equity = pd.Series([100.0, 110.0, -11.0, -22.0])
+	# Going from -11 to -22 would otherwise count as a gain of 100%
+	assert to_returns(equity).tolist() == pytest.approx([0.1, -1.1])
 
 
 # --- RETURN AND RISK ---

@@ -65,6 +65,7 @@ The price rose by 1, and five bonds gained 50 dollars.
 | `multiplier` | What a price change of 1 is worth |
 | `is_paid_upfront` | Whether you pay the full value when you buy |
 | `margin_to_open`, `margin_to_keep` | How much equity a position needs |
+| `is_same_as` | Which differences are fine between an order's instrument and the one in your data |
 | `is_expired`, `settlement_price` | When a contract ends, and what it pays |
 
 ## Exercise

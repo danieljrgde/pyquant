@@ -38,7 +38,7 @@ There's no commission, spread or slippage, because nobody trades. The settlement
 ## Three things to watch
 
 - **Include the underlying in your stream** if you hold options. Without its prices, an option ends at its own last price, which can be old. pyquant warns you.
-- **Don't stop the stream on the last day.** The contract ends with the first event after it. Without one, the position stays open in your results.
+- **If your data stops on the last day,** there's no later event. Then the contract is settled at the end of the backtest, at the latest prices. If it has days left, the position stays open in your results.
 - **New orders are rejected** once the contract is over.
 
 The examples are in the course: [futures](../../learn/markets/futures.md) and [options](../../learn/markets/options.md).

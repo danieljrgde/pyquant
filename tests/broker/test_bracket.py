@@ -59,9 +59,10 @@ def test_stop_wins_when_the_entry_bar_hits_both_exits(broker, bracket, make_bar)
 def test_same_bar_stop_ignores_the_open_before_a_stop_entry(
 	broker, make_bar, side, entry_price, stop_loss, take_profit
 ) -> None:
+	future = Future(symbol="GC")  # spot instruments can't be sold short
 	broker.place_order(
 		Order(
-			instrument=Future(symbol="AAPL"),  # spot instruments can't be sold short
+			instrument=future,
 			side=side,
 			quantity=1.0,
 			stop_price=entry_price,
@@ -69,7 +70,7 @@ def test_same_bar_stop_ignores_the_open_before_a_stop_entry(
 			stop_loss=stop_loss,
 		)
 	)
-	broker.process(make_bar(T1, open=100.0, high=106.0, low=94.0, close=100.0))
+	broker.process(make_bar(T1, instrument=future, open=100.0, high=106.0, low=94.0, close=100.0))
 	assert [f.price for f in broker.fills] == pytest.approx([entry_price, stop_loss])
 
 

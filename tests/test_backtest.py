@@ -370,3 +370,75 @@ def test_yearly_settings_are_passed_to_the_results(broker) -> None:
 	bars = make_bars("AAPL", closes=[100.0, 105.0])
 	results = Backtest(Strategy(), broker).run(bars, periods_per_year=365, risk_free_rate=0.03)
 	assert (results.periods_per_year, results.risk_free_rate) == (365, 0.03)
+
+
+@pytest.mark.parametrize("symbols", [("AAPL", "MSFT"), ("MSFT", "AAPL")])
+def test_cancelling_cannot_use_a_price_from_the_moment_the_order_fills(broker, symbols) -> None:
+	class CancelMsftWhenAaplFalls(Strategy):
+		def on_bar(self, bar: Bar) -> None:
+			if bar.symbol != "AAPL":
+				return
+			if not self.broker.orders:
+				self.order = self.buy(Stock(symbol="MSFT"), 1.0)
+			elif bar.close < 100.0:
+				self.cancel(self.order)
+
+	bars = {symbol: make_bars(symbol, closes=[100.0, 80.0]) for symbol in symbols}
+	stream = EventStream()
+	for symbol in symbols:
+		stream.add(bars[symbol])
+	results = Backtest(CancelMsftWhenAaplFalls(), broker).run(stream)
+
+	assert [order.status for order in results.orders] == [OrderStatus.FILLED]
+
+
+def test_cancelled_order_without_a_price_at_that_moment_ends_with_it(broker) -> None:
+	updates: list[tuple[pd.Timestamp, OrderStatus]] = []
+	later = Timestamp("2024-01-02 12:00")
+
+	class CancelOnTimer(Strategy):
+		def on_bar(self, bar: Bar) -> None:
+			if not self.broker.orders:
+				self.order = self.buy(bar.instrument, 1.0)
+
+		def on_timer(self, timer: Timer) -> None:
+			self.cancel(self.order)
+			assert self.broker.open_orders() == []
+
+		def on_order_update(self, update: OrderUpdate) -> None:
+			updates.append((update.timestamp, update.status))
+
+	stream = [*make_bars("AAPL", closes=[100.0, 100.0]), Timer(timestamp=later)]
+	stream.sort(key=lambda event: event.timestamp)
+	Backtest(CancelOnTimer(), broker).run(stream)
+
+	assert updates == [(later, OrderStatus.CANCELLED)]
+
+
+def test_order_cancelled_on_end_is_cancelled_in_the_results(broker) -> None:
+	class CancelOnEnd(Strategy):
+		def on_bar(self, bar: Bar) -> None:
+			if not self.broker.orders:
+				self.buy(Stock(symbol="MSFT"), 1.0)
+
+		def on_end(self) -> None:
+			self.cancel(self.broker.orders[0])
+
+	results = Backtest(CancelOnEnd(), broker).run(make_bars("AAPL", closes=[100.0, 100.0]))
+
+	assert [order.status for order in results.orders] == [OrderStatus.CANCELLED]
+
+
+def test_gain_on_the_first_bar_counts(broker, make_bar, aapl) -> None:
+	class BuyOnStart(Strategy):
+		def on_start(self) -> None:
+			self.buy(aapl, 100.0)
+
+	bars = [
+		make_bar(T1, open=100.0, high=110.0, low=100.0, close=110.0),
+		make_bar(T2, open=110.0, high=110.0, low=110.0, close=110.0),
+	]
+	results = Backtest(BuyOnStart(), broker).run(bars)
+
+	assert results.total_return == pytest.approx(0.1)
+	assert results.daily_returns.tolist() == pytest.approx([0.1, 0.0])

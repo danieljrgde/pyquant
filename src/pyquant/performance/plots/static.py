@@ -3,7 +3,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.ticker import MaxNLocator, PercentFormatter
 
-from pyquant.performance.metrics import drawdown
+from pyquant.performance.metrics import drawdown, to_returns
 from pyquant.performance.results import BacktestResults
 from pyquant.portfolio import ClosedTrade
 
@@ -37,7 +37,7 @@ def plot_returns(equity_curve: pd.Series) -> None:
 		equity_curve: The equity, indexed by date.
 	"""
 	_, ax = plt.subplots(figsize=(8, 5))
-	returns = equity_curve.pct_change().dropna()
+	returns = to_returns(equity_curve)
 	_draw_histogram(ax, returns, "Return Distribution", "Return")
 	ax.xaxis.set_major_formatter(PercentFormatter(xmax=1))
 	_show()
@@ -69,7 +69,7 @@ def plot_dashboard(results: BacktestResults) -> None:
 	_draw_equity(fig.add_subplot(grid[0, :]), equity)
 	_draw_drawdown(fig.add_subplot(grid[1, 0]), equity)
 	ax = fig.add_subplot(grid[1, 1])
-	_draw_histogram(ax, equity.pct_change().dropna(), "Return Distribution", "Return")
+	_draw_histogram(ax, to_returns(equity), "Return Distribution", "Return")
 	ax.xaxis.set_major_formatter(PercentFormatter(xmax=1))
 	plt.show()
 

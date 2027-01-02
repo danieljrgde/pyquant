@@ -10,4 +10,5 @@ To prepare your own numbers.
    :nosignatures:
 
    to_daily
+   to_returns
 ```

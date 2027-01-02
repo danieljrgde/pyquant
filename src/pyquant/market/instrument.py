@@ -113,6 +113,17 @@ class Instrument(Model, ABC):
 		"""
 		return KEEP_SHARE * self.margin_to_open(quantity, price, leverage)
 
+	def is_same_as(self, other: Instrument) -> bool:
+		"""Return whether both describe the same thing. Orders only fill on data of their own.
+
+		Args:
+			other: The instrument to compare with.
+
+		Returns:
+			True if they're equal. Futures may differ in their margins, which change over time.
+		"""
+		return self == other
+
 	def is_expired(self, today: date) -> bool:
 		"""Return whether it stopped existing before today. Most instruments never do.
 
@@ -277,6 +288,16 @@ class Future(Derivative):
 		if self.maintenance_margin is None:
 			return super().margin_to_keep(quantity, price, leverage)
 		return abs(quantity) * self.maintenance_margin
+
+	@override
+	def is_same_as(self, other: Instrument) -> bool:
+		if not isinstance(other, Future):
+			return False
+		margins = {
+			"initial_margin": self.initial_margin,
+			"maintenance_margin": self.maintenance_margin,
+		}
+		return self == other.model_copy(update=margins)
 
 
 class Option(Derivative):

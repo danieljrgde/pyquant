@@ -428,8 +428,11 @@ class Portfolio:
 		self.fx_rates[currency] = rate
 		self._forget_totals()
 
-	def record_equity(self, ts: Timestamp) -> None:
-		self.equity_curve.append((ts, self.total_equity))
+	def record_equity(self, ts: Timestamp, equity: float) -> None:
+		"""Add a point to the equity curve, or correct the last one if it has the same time."""
+		if self.equity_curve and self.equity_curve[-1][0] == ts:
+			self.equity_curve.pop()
+		self.equity_curve.append((ts, equity))
 
 	def record_fill(self, fill: Fill) -> None:
 		symbol = fill.instrument.symbol

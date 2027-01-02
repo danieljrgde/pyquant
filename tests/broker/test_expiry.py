@@ -6,12 +6,14 @@ from datetime import date
 import pytest
 from pandas import Timestamp
 
+from pyquant.backtest import Backtest
 from pyquant.broker.broker import Broker
 from pyquant.broker.commission import FixedCommission
 from pyquant.events import Split, Timer
 from pyquant.market.instrument import Future, Instrument, Option, OptionType
 from pyquant.market.prices import Bar
 from pyquant.orders import Order, OrderSide, OrderStatus
+from pyquant.strategy import Strategy
 
 # Days of January 2024
 THURSDAY = 4
@@ -176,3 +178,31 @@ def test_settlement_price_of_an_option(option_type, underlying, expected) -> Non
 
 def test_contract_without_expiry_never_ends() -> None:
 	assert not Future(symbol="GC").is_expired(date(2100, 1, 1))
+
+
+def test_contract_is_settled_when_the_data_ends_on_its_last_day(broker, aapl) -> None:
+	class BuyOneCall(Strategy):
+		def on_start(self) -> None:
+			self.buy(CALL, 1.0)
+
+	bars = [
+		flat_bar(CALL, THURSDAY, 5.0),
+		flat_bar(CALL, FRIDAY, 11.0),
+		flat_bar(aapl, FRIDAY, 112.0),
+	]
+	results = Backtest(BuyOneCall(), broker).run(bars)
+
+	assert [trade.exit_price for trade in results.closed_trades] == [12.0]
+	assert results.equity_curve.index.is_unique
+	assert results.equity_curve.iloc[-1] == pytest.approx(10_000.0 + 100 * (12.0 - 5.0))
+
+
+def test_contract_that_has_days_left_stays_open_when_the_data_ends(broker) -> None:
+	class BuyOneCall(Strategy):
+		def on_start(self) -> None:
+			self.buy(CALL, 1.0)
+
+	results = Backtest(BuyOneCall(), broker).run([flat_bar(CALL, THURSDAY, 5.0)])
+
+	assert results.closed_trades == []
+	assert broker.portfolio.quantity_held(CALL.symbol) == pytest.approx(1.0)

@@ -47,6 +47,15 @@ def test_market_order_fills_at_the_close(
 	assert fill_prices(broker) == [102.0]
 
 
+def test_bar_that_ends_at_midnight_is_not_taken_for_a_whole_day(broker, place_at, make_bar) -> None:
+	broker.process(make_bar(Timestamp("2024-01-02 23:00")))
+	place_at(Timestamp("2024-01-02 23:30"))
+
+	broker.process(make_bar(Timestamp("2024-01-03 00:00"), open=100.0, close=102.0))
+
+	assert fill_prices(broker) == [102.0]
+
+
 def test_limit_order_ignores_a_low_that_may_have_come_before_it(broker, place_at, make_bar) -> None:
 	broker.process(make_bar(CLOSE_1))
 	order = place_at(NEWS, limit_price=97.0)
@@ -77,16 +86,21 @@ def test_bracket_ignores_exits_reached_before_its_entry(broker, place_at, make_b
 
 
 @pytest.mark.parametrize(
-	("placed", "bar_time"),
+	("last_bar", "placed", "bar_time"),
 	[
-		pytest.param(CLOSE_1, CLOSE_2, id="placed when the last bar ended"),
-		pytest.param(NEWS, Timestamp("2024-01-04"), id="bar stamped with its date"),
+		pytest.param(CLOSE_1, CLOSE_1, CLOSE_2, id="placed when the last bar ended"),
+		pytest.param(
+			Timestamp("2024-01-03"),
+			NEWS,
+			Timestamp("2024-01-04"),
+			id="bars stamped with their date",
+		),
 	],
 )
 def test_order_placed_before_the_bar_started_fills_at_the_open(
-	broker, place_at, make_bar, placed: Timestamp, bar_time: Timestamp
+	broker, place_at, make_bar, last_bar: Timestamp, placed: Timestamp, bar_time: Timestamp
 ) -> None:
-	broker.process(make_bar(CLOSE_1))
+	broker.process(make_bar(last_bar))
 	place_at(placed)
 
 	broker.process(make_bar(bar_time, open=100.0, close=102.0))

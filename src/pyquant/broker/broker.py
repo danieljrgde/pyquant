@@ -1,7 +1,7 @@
 import logging
 from collections import deque
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, timedelta
 
 from pandas import Timestamp
 
@@ -25,6 +25,8 @@ DEFAULT_SPREAD = FixedSpread()
 DEFAULT_SLIPPAGE = FixedSlippage()
 DEFAULT_INTEREST_RATE = 0.06
 DEFAULT_BORROW_FEE = 0.01
+
+CANCELLED_BY_STRATEGY = "cancelled by the strategy"
 
 
 class Broker:
@@ -127,6 +129,9 @@ class Broker:
 		self._today: date | None = None
 		self._expected: ExpectedChange | None = None  # from the open orders, if known
 		self._brackets: dict[str, Bracket] = {}  # by order id of the entry
+		self._priced_symbols: set[str] = set()  # those with a market event at this moment
+		self._to_cancel: dict[str, Order] = {}  # by order id, until this moment is over
+		self._starting_equity: float | None = None  # known once the first price arrives
 		self._closing_orders: list[Order] = []  # placed by margin calls
 		self._new_fills: list[Fill] = []  # not reported yet
 		self._changed_orders: dict[str, Order] = {}  # by order id, not reported yet
@@ -157,7 +162,7 @@ class Broker:
 		return sum(c.calculate(order, price) for c in self.commissions)
 
 	def open_orders(self, symbol: str | None = None) -> list[Order]:
-		"""Return the orders that are still waiting.
+		"""Return the orders that are still waiting, without those you're cancelling.
 
 		Args:
 			symbol: Only those for this symbol. All by default.
@@ -174,14 +179,15 @@ class Broker:
 			...         for order in self.broker.open_orders("AAPL"):
 			...             self.cancel(order)
 		"""
-		return self._exchange.open_orders(symbol)
+		open_orders = self._exchange.open_orders(symbol)
+		return [order for order in open_orders if order.order_id not in self._to_cancel]
 
 	def place_order(self, order: Order) -> None:
 		"""Send an order to the exchange. Later events can fill it.
 
-		An order is rejected at once if its contract has expired, or if it's a buy that
-		costs more than the buying power left. The order's status says so, and the strategy
-		gets an `OrderUpdate`.
+		An order is rejected at once if its contract has expired, if its instrument isn't the
+		one in your data, or if it's a buy that costs more than the buying power left. The
+		order's status says so, and the strategy gets an `OrderUpdate`.
 
 		Args:
 			order: The order. In a strategy, `self.buy()` and `self.sell()` are shorter.
@@ -193,7 +199,10 @@ class Broker:
 			raise ValueError(
 				f"Order {order.order_id} was already placed. Create a new order instead."
 			)
-		if reason := self._find_expiry(order) or self._find_shortfall(order):
+		reason = (
+			self._find_expiry(order) or self._find_mismatch(order) or self._find_shortfall(order)
+		)
+		if reason:
 			self._record_order(order)
 			order.reject(reason)
 			self._changed_orders[order.order_id] = order
@@ -205,6 +214,10 @@ class Broker:
 	def cancel_order(self, order: Order) -> None:
 		"""Cancel what is left of an order. Does nothing if it's already closed.
 
+		Like a new order, this can't use what you just learned to change the same moment. If
+		the symbol still has no price for this moment, the order stays open until the moment is
+		over, and a price that is yet to come can fill it.
+
 		Args:
 			order: An order that was placed here.
 
@@ -213,8 +226,13 @@ class Broker:
 		"""
 		if order.status == OrderStatus.PENDING:
 			raise ValueError(f"Order {order.order_id} was never placed, so it can't be cancelled.")
-		if order.status == OrderStatus.OPEN:
-			self._cancel(order, "cancelled by the strategy")
+		if order.status != OrderStatus.OPEN:
+			return
+		if order.timestamp == self.now or order.symbol in self._priced_symbols:
+			self._cancel(order, CANCELLED_BY_STRATEGY)
+		else:
+			self._to_cancel[order.order_id] = order
+			self._expected = None
 
 	# --- ENGINE-FACING ---
 
@@ -223,15 +241,21 @@ class Broker:
 
 		collect_updates() then says what happened to your orders.
 		"""
+		if event.timestamp != self.now:
+			self.finish_cancelling()
+			self._priced_symbols.clear()
 		self.now = event.timestamp
 		self._expected = None
 		today = event.timestamp.date()
 		if today != self._today:
 			self._today = today
-			self._close_expired(event.timestamp)
+			self._close_expired(today)
 		self.market.update(event)
 		match event:
 			case MarketEvent():
+				if self._starting_equity is None:
+					self._starting_equity = self.portfolio.total_equity
+				self._priced_symbols.add(event.symbol)
 				self._fill_orders(event)
 				# Only now, because fills in a bar can't know its close yet
 				if event.symbol in self.market.prices:
@@ -249,6 +273,13 @@ class Broker:
 			case _:
 				pass  # custom events only reach the strategy
 
+	def finish_cancelling(self) -> None:
+		"""Cancel what the strategy gave up during this moment, unless it has filled since."""
+		for order in self._to_cancel.values():
+			if order.status == OrderStatus.OPEN:
+				self._cancel(order, CANCELLED_BY_STRATEGY)
+		self._to_cancel = {}
+
 	def settle(self) -> None:
 		"""Finish a moment, once all prices with the same timestamp are in.
 
@@ -258,8 +289,21 @@ class Broker:
 		if self.now is None:
 			return
 		self.portfolio.charge_borrowing(self.now.date())
-		self.portfolio.record_equity(self.now)
+		if self.fills and self._starting_equity is not None and not self.portfolio.equity_curve:
+			# Without the start, what the first fills gained or cost would be lost
+			day_before = self.now - timedelta(days=1)
+			self.portfolio.record_equity(day_before, self._starting_equity)
+		self.portfolio.record_equity(self.now, self.portfolio.total_equity)
 		self._call_margin()
+
+	def close_last_day(self) -> None:
+		"""Settle contracts that end on the last day of the data, as no later event will."""
+		if self.now is None:
+			return
+		fills_before = len(self.fills)
+		self._close_expired(self.now.date() + timedelta(days=1))
+		if len(self.fills) > fills_before:
+			self.portfolio.record_equity(self.now, self.portfolio.total_equity)
 
 	def collect_updates(self) -> list[Fill | OrderUpdate]:
 		"""Return the fills and order updates since the last call, fills first."""
@@ -312,6 +356,15 @@ class Broker:
 		if self.now is None or not order.instrument.is_expired(self.now.date()):
 			return None
 		return f"{order.symbol} has expired"
+
+	def _find_mismatch(self, order: Order) -> str | None:
+		"""Say that the data has another instrument with this symbol, or None if not."""
+		known = self.market.instruments.get(order.symbol)
+		if known is None or known is order.instrument or known.is_same_as(order.instrument):
+			return None
+		return (
+			f"{order.symbol} isn't the instrument in your data: check its type, currency and size"
+		)
 
 	def _find_shortfall(self, order: Order) -> str | None:
 		"""Say why a new order can't be paid, or None if it can or if that isn't known yet.
@@ -383,12 +436,13 @@ class Broker:
 			margin = instrument.margin_to_open(quantity - closing, price, portfolio.leverage)
 			expected.margin[currency] -= margin + commission / portfolio.leverage
 
-	def _close_expired(self, now: Timestamp) -> None:
-		"""Settle contracts whose last day is over, at the prices from before today.
+	def _close_expired(self, today: date) -> None:
+		"""Settle contracts whose last day is before today, at the latest known prices.
 
 		You can no longer trade them, so there is no commission, spread or volume limit.
 		"""
-		today = now.date()
+		if self.now is None:
+			return
 		for order in self.open_orders():
 			if order.instrument.is_expired(today):
 				self._cancel(order, "the contract expired")
@@ -401,7 +455,7 @@ class Broker:
 				logger.warning(
 					"Expired at its own last price. Add prices of the underlying to settle it "
 					"correctly: time=%s symbol=%s price=%g",
-					now,
+					self.now,
 					position.instrument.symbol,
 					price,
 				)
@@ -413,7 +467,7 @@ class Broker:
 				side=order.side,
 				quantity=order.quantity,
 				price=price,
-				timestamp=now,
+				timestamp=self.now,
 			)
 			self._book_fill(order, fill)
 			self._changed_orders[order.order_id] = order
@@ -463,6 +517,10 @@ class Broker:
 		Returns any bracket exits that can still fill now, each with the part of the
 		event that comes after the entry.
 		"""
+		if reason := self._find_mismatch(order):
+			_refuse(order, reason)
+			self._changed_orders[order.order_id] = order
+			return []
 		changed: list[Order] = []
 		same_bar_exits: list[tuple[Order, MarketEvent]] = []
 		for fill in self._exchange.fill_order(order, event):
@@ -489,10 +547,7 @@ class Broker:
 		commission = self._commission(order, fill)
 		reason = self.portfolio.find_shortfall(order, fill.quantity, fill.price, commission)
 		if reason is not None:
-			if order.filled_quantity:
-				order.cancel(reason)
-			else:
-				order.reject(reason)
+			_refuse(order, reason)
 			return False
 
 		self._book_fill(order, fill.model_copy(update={"commission": commission}))
@@ -517,6 +572,14 @@ class Broker:
 
 		done = order.filled_quantity
 		return fee(done + fill.quantity) - (fee(done) if done else 0.0)
+
+
+def _refuse(order: Order, reason: str) -> None:
+	"""Stop an order that can't fill. It only counts as rejected if nothing of it filled."""
+	if order.filled_quantity:
+		order.cancel(reason)
+	else:
+		order.reject(reason)
 
 
 def _build_closing_order(position: Position, reason: str) -> Order:

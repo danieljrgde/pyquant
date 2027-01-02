@@ -6,7 +6,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 
-from pyquant.performance.metrics import drawdown
+from pyquant.performance.metrics import drawdown, to_returns
 from pyquant.performance.results import BacktestResults
 from pyquant.portfolio import ClosedTrade
 
@@ -387,7 +387,7 @@ def build_returns_chart(equity_curve: pd.Series) -> alt.LayerChart:
 		>>> from pyquant.performance.plots import interactive
 		>>> chart = interactive.build_returns_chart(results.equity_curve)
 	"""
-	returns = equity_curve.pct_change().dropna()
+	returns = to_returns(equity_curve)
 	histogram = _histogram(
 		returns.to_numpy(),
 		"return",
@@ -502,7 +502,7 @@ def build_dashboard(results: BacktestResults) -> alt.VConcatChart:
 		.properties(title="Drawdown", width=900, height=180)
 	)
 
-	returns = results.equity_curve.pct_change().dropna().to_numpy()
+	returns = to_returns(results.equity_curve).to_numpy()
 	bottom = _histogram(returns, "return", title="Return", x_format=".1%").properties(
 		title="Return Distribution", width=430, height=240
 	)

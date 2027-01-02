@@ -5,7 +5,8 @@ from pyquant.broker.broker import Broker
 from pyquant.broker.commission import FixedCommission
 from pyquant.exchange.costs import FixedSlippage, FixedSpread
 from pyquant.exchange.fill_models import OrderBookFillModel
-from pyquant.market.instrument import Currency, Stock
+from pyquant.market.instrument import Currency, Future, Stock
+from pyquant.market.prices import Bar
 from pyquant.orders import Order, OrderSide, OrderStatus, TimeInForce
 
 T1 = Timestamp("2024-01-02")
@@ -267,3 +268,63 @@ def test_costs_that_the_fill_model_would_ignore_are_refused() -> None:
 		Broker(10_000.0, spread=FixedSpread(0.0), fill_model=OrderBookFillModel())
 	with pytest.raises(ValueError, match="to the fill model"):
 		Broker(10_000.0, volume_limit=None, fill_model=OrderBookFillModel())
+
+
+@pytest.mark.parametrize("is_known_before", [True, False], ids=["when placed", "when filling"])
+def test_order_for_another_instrument_than_the_data_is_rejected(
+	broker: Broker, make_bar, is_known_before: bool
+) -> None:
+	if is_known_before:
+		broker.process(make_bar(T1))
+	in_euros = Stock(symbol="AAPL", currency=Currency.EUR)
+	order = Order(instrument=in_euros, side=OrderSide.BUY, quantity=10.0)
+
+	broker.place_order(order)
+	assert order.status == (OrderStatus.REJECTED if is_known_before else OrderStatus.OPEN)
+	broker.process(make_bar(T2))
+
+	assert order.status == OrderStatus.REJECTED
+	assert order.status_reason is not None
+	assert "currency" in order.status_reason
+	assert not broker.fills
+
+
+def test_future_can_be_closed_after_the_exchange_changed_its_margin(broker: Broker) -> None:
+	def flat_bar(timestamp: str, margin: float) -> Bar:
+		future = Future(symbol="ES", contract_size=50.0, initial_margin=margin)
+		prices = dict.fromkeys(("open", "high", "low", "close"), 100.0)
+		return Bar.model_validate(
+			{"instrument": future, "timestamp": timestamp, "volume": 1_000.0, **prices}
+		)
+
+	first = flat_bar("2024-01-02", margin=1_000.0)
+	broker.place_order(Order(instrument=first.instrument, side=OrderSide.BUY, quantity=1.0))
+	broker.process(first)
+	broker.process(flat_bar("2024-01-03", margin=2_000.0))
+
+	held = broker.portfolio.positions["ES"].instrument
+	broker.place_order(Order(instrument=held, side=OrderSide.SELL, quantity=1.0))
+	broker.process(flat_bar("2024-01-04", margin=2_000.0))
+
+	assert broker.portfolio.positions == {}
+
+
+@pytest.mark.parametrize("time_in_force", [TimeInForce.IOC, TimeInForce.FOK])
+def test_time_in_force_of_a_stop_order_starts_when_the_stop_is_reached(
+	broker: Broker, aapl: Stock, make_bar, time_in_force: TimeInForce
+) -> None:
+	def place(**prices: float) -> Order:
+		fields = {"instrument": aapl, "side": OrderSide.BUY, "quantity": 1.0}
+		order = Order.model_validate(fields | {"time_in_force": time_in_force} | prices)
+		broker.place_order(order)
+		return order
+
+	stop = place(stop_price=110.0)
+	stop_limit = place(stop_price=110.0, limit_price=108.0)
+
+	broker.process(make_bar(T1, high=105.0))
+	assert (stop.status, stop_limit.status) == (OrderStatus.OPEN, OrderStatus.OPEN)
+
+	broker.process(make_bar(T2, high=112.0))
+	assert stop.status == OrderStatus.FILLED
+	assert stop_limit.status == OrderStatus.CANCELLED  # reached, but the limit wasn't

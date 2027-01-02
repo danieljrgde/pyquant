@@ -161,16 +161,17 @@ def test_bracket_that_costs_too_much_is_rejected_at_its_entry(broker) -> None:
 
 
 def test_exits_of_a_short_bracket_reserve_nothing(broker, make_bar) -> None:
+	future = Future(symbol="GC")
 	short = Order(
-		instrument=Future(symbol="AAPL"),
+		instrument=future,
 		side=OrderSide.SELL,
 		quantity=10.0,
 		take_profit=80.0,
 		stop_loss=120.0,
 	)
 	place(broker, short)
-	broker.process(make_bar(Timestamp(2024, 1, 3)))
-	assert len(broker.open_orders("AAPL")) == 2
+	broker.process(make_bar(Timestamp(2024, 1, 3), instrument=future))
+	assert len(broker.open_orders("GC")) == 2
 
 	# The 10 contracts, now at 102, lost 20 and need 1,020 of margin
 	order = buy(89.0, MSFT)

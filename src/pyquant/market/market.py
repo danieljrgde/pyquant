@@ -3,6 +3,7 @@ from enum import IntEnum
 from pandas import Timestamp
 
 from pyquant.events import Event, Session, SessionChange, Split
+from pyquant.market.instrument import Instrument
 from pyquant.market.order_book import BookSnapshot, BookUpdate, OrderBook
 from pyquant.market.prices import Bar, MarketEvent, Quote, Trade
 
@@ -34,6 +35,7 @@ class Market:
 		self.quotes: dict[str, Quote] = {}  #: the last quote
 		self.books: dict[str, OrderBook] = {}  #: live order books, from snapshots and updates
 		self.sessions: dict[str, Session] = {}  #: for symbols with a `SessionChange` so far
+		self.instruments: dict[str, Instrument] = {}  # as the latest data describes them
 		self.detail: dict[str, DataDetail] = {}  # the most detailed data seen so far
 		self.volume_used: dict[str, float] = {}  # what your orders took of the last bar or trade
 		self.previous_bar_times: dict[str, Timestamp] = {}  # of the bar before the last one
@@ -72,6 +74,7 @@ class Market:
 
 	def _update_prices(self, event: MarketEvent) -> None:
 		symbol = event.symbol
+		self.instruments[symbol] = event.instrument
 		price = event.last_price
 		match event:
 			case Bar():

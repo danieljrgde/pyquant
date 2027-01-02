@@ -105,12 +105,15 @@ class Backtest:
 			events = sorted(group, key=replay_rank)
 			for event in events:
 				self._process(event)
+			self.broker.finish_cancelling()
 			if any(isinstance(event, MarketEvent) for event in events):
 				self.broker.settle()
-				self._report_updates()  # orders cancelled by a margin call
+			self._report_updates()  # orders cancelled by the strategy or a margin call
 
+		self.broker.close_last_day()
 		self._report_updates()
 		self.strategy.on_end()
+		self.broker.finish_cancelling()
 		if not portfolio.equity_curve:
 			raise ValueError(
 				"The stream has no market events, so there are no results. "

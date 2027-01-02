@@ -114,6 +114,8 @@ The reason is always in words. [](../../troubleshooting.md) explains each of the
 | The broker | An exit was filled before the entry was complete | `bracket exit filled` |
 | The broker | The contract [ended](../account/expiry.md) | `the contract expired` |
 
+If you cancel an order whose symbol has no price yet at this moment, it stays `OPEN` until the [moment is over](../time/order-of-events.md#what-this-means-for-on-bar). A price that arrives until then can still fill it.
+
 OCO stands for "one cancels the other".
 
 ## Building an order yourself

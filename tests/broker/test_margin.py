@@ -419,7 +419,7 @@ def test_hedge_is_judged_once_both_prices_are_in(open_account) -> None:
 	results = Backtest(Hedge(), broker).run(bars)
 
 	# After MSFT alone, equity would be 2,000 for 28,000 of positions
-	assert results.equity_curve.tolist() == pytest.approx([10_000.0] * 2)
+	assert results.equity_curve.tolist() == pytest.approx([10_000.0] * 3)  # with the start
 	assert broker.open_orders() == []
 
 

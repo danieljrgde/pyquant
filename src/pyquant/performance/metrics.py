@@ -49,6 +49,29 @@ def to_daily(equity: pd.Series) -> pd.Series:
 	return daily
 
 
+def to_returns(equity: pd.Series) -> pd.Series:
+	"""Turn values into the gain or loss of each period, as a fraction of the one before.
+
+	Once nothing is left, or you owe money, there is nothing to compare with. So periods that
+	start at 0 or below are left out.
+
+	Args:
+		equity: The equity or prices, oldest first.
+
+	Returns:
+		One value per period, so one less than there are values.
+
+	Example:
+		>>> import pandas as pd
+		>>> from pyquant.performance import metrics
+		>>> equity = pd.Series([10_000, 11_000, 9_900])
+		>>> [round(value, 2) for value in metrics.to_returns(equity)]
+		[0.1, -0.1]
+	"""
+	returns: pd.Series = equity.pct_change()[equity.shift() > 0]
+	return returns.dropna()
+
+
 # --- RETURN AND RISK ---
 
 

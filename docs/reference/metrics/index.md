@@ -31,7 +31,7 @@ print(f"{metrics.max_drawdown(equity):.1%}")
 | [Compared with a benchmark](benchmark.md) | {py:func}`~pyquant.performance.metrics.beta`, {py:func}`~pyquant.performance.metrics.alpha`, {py:func}`~pyquant.performance.metrics.correlation`, {py:func}`~pyquant.performance.metrics.tracking_error`, {py:func}`~pyquant.performance.metrics.information_ratio`, {py:func}`~pyquant.performance.metrics.active_returns` |
 | [Closed trades](closed-trades.md) | {py:func}`~pyquant.performance.metrics.win_rate`, {py:func}`~pyquant.performance.metrics.profit_factor`, {py:func}`~pyquant.performance.metrics.expectancy` |
 | [Over time](over-time.md) | {py:func}`~pyquant.performance.metrics.rolling_sharpe_ratio`, {py:func}`~pyquant.performance.metrics.rolling_volatility`, {py:func}`~pyquant.performance.metrics.rolling_max_drawdown`, {py:func}`~pyquant.performance.metrics.rolling_beta` |
-| [Helpers](helpers.md) | {py:func}`~pyquant.performance.metrics.to_daily` |
+| [Helpers](helpers.md) | {py:func}`~pyquant.performance.metrics.to_daily`, {py:func}`~pyquant.performance.metrics.to_returns` |
 
 ```{toctree}
 :hidden:

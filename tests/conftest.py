@@ -58,10 +58,10 @@ def portfolio(broker: Broker) -> Portfolio:
 def make_bar(aapl: Stock):
 	"""Factory fixture: returns a function that builds a bar for AAPL."""
 
-	def _make(ts: Timestamp, **prices: float) -> Bar:
+	def _make(ts: Timestamp, **fields: object) -> Bar:
 		defaults = {"open": 100.0, "high": 105.0, "low": 95.0, "close": 102.0}
 		return Bar.model_validate(
-			{"instrument": aapl, "timestamp": ts, "volume": 1_000_000.0, **defaults, **prices}
+			{"instrument": aapl, "timestamp": ts, "volume": 1_000_000.0, **defaults, **fields}
 		)
 
 	return _make

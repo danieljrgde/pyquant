@@ -67,11 +67,13 @@ The bars of one day arrive one after the other. When `on_bar` runs for AAA, BBB 
 
 An order doesn't get an advantage from this. If you place one for BBB while AAA's bar is shown, it can't fill on BBB's bar of the same day, although that comes later in the stream. It has the same timestamp, so it isn't *later*.
 
+Cancelling follows the same rule. If you cancel an order for BBB while AAA's bar is shown, BBB's bar of the same day can still fill it. In reality that bar opened in the morning, long before you saw AAA's close. If nothing fills it, the order is cancelled once the moment ends.
+
 ## Why equity is recorded at the end
 
 Imagine you own AAA and are short BBB, and both rise by 5%. Your gain and loss cancel out. But after AAA's bar, and before BBB's, it looks like a large gain. In the other order, it looks like a large loss, and could even cause a margin call.
 
-So the broker waits for all prices of a moment. Only then does it record your equity, charge interest, and check your margin. Your equity curve has one point per moment with prices. News alone adds none.
+So the broker waits for all prices of a moment. Only then does it record your equity, charge interest, and check your margin. Your equity curve has one point per moment with prices. News alone adds none. If an order from `on_start` fills in the very first moment, the curve also gets a point for your starting money, dated a day earlier.
 
 ## Dates and times together
 

@@ -2,6 +2,8 @@ import logging
 import math
 from collections.abc import Iterator
 
+from pandas import Timestamp
+
 from pyquant.events import Split
 from pyquant.exchange.fill_models import FillModel
 from pyquant.market.market import Market
@@ -56,7 +58,7 @@ class Exchange:
 		Record each fill on the order before asking for the next. Then the order's time
 		in force is applied: it is cancelled if it has expired, if it is fill-or-kill
 		and can't fill completely, or if it is immediate-or-cancel and has a rest. Events
-		that give it no chance to fill don't count.
+		that give it no chance to fill don't count, nor do those before its stop is reached.
 		"""
 		order.cancel_if_expired(event.timestamp.date())
 		if order.status != OrderStatus.OPEN:
@@ -64,7 +66,7 @@ class Exchange:
 		if not self.fill_model.supports(event, self.market):
 			self._warn_unsupported(event)
 		fills = self.fill_model.find_fills(order, event, self.market)
-		if fills is None:
+		if fills is None or (not fills and order.is_waiting_for_stop):
 			return
 
 		if order.time_in_force == TimeInForce.FOK:
@@ -90,9 +92,9 @@ class Exchange:
 		"""
 		if order.timestamp is None or not isinstance(event, Bar):
 			return event
-		if event.timestamp == event.timestamp.normalize():
-			return event  # stamped with its date, so the order is from an earlier day
 		started = self.market.previous_bar_times.get(event.symbol)
+		if _is_midnight(event.timestamp) and (started is None or _is_midnight(started)):
+			return event  # stamped with its date, so the order is from an earlier day
 		if started is not None and order.timestamp <= started:
 			return event
 		return event.model_copy(
@@ -113,3 +115,7 @@ class Exchange:
 			type(event).__name__,
 			type(self.fill_model).__name__,
 		)
+
+
+def _is_midnight(time: Timestamp) -> bool:
+	return time == time.normalize()
